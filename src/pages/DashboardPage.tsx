@@ -25,7 +25,7 @@ import { useAuth } from '@/context/AuthContext'
 
 export const DashboardPage: React.FC = () => {
   const { user, isGuest } = useAuth()
-  const sessions = useMemo(() => loadStoredSessions(), [])
+  const sessions = useMemo(() => user ? loadStoredSessions(user.id) : [], [user])
 
   // Aggregate user analytics
   const analytics = useMemo(() => {

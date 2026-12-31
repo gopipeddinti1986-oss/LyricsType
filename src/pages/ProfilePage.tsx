@@ -16,7 +16,7 @@ import { loadStoredSessions } from '@/lib/storage'
 
 export const ProfilePage: React.FC = () => {
   const { user, isGuest, updateProfile, signOut } = useAuth()
-  const sessions = loadStoredSessions()
+  const sessions = user ? loadStoredSessions(user.id) : []
 
   const [isEditing, setIsEditing] = useState(false)
   const [usernameInput, setUsernameInput] = useState(user?.username || '')

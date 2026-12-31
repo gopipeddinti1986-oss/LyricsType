@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useLocation } from 'react-router-dom'
 import {
   Music,
   Mail,
@@ -11,13 +11,14 @@ import {
   CheckCircle,
 } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
-import { isSupabaseConfigured } from '@/lib/supabase'
+import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate()
+  const location = useLocation()
   const { signInWithEmail, signUpWithEmail, continueAsGuest } = useAuth()
 
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'reset'>(location.pathname.endsWith('/register') ? 'register' : location.pathname.endsWith('/reset') ? 'reset' : 'login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
@@ -44,10 +45,16 @@ export const AuthPage: React.FC = () => {
         setErrorMessage(error.message)
       } else {
         setSuccessMessage('Registration successful! Please check your email or proceed.')
-        setTimeout(() => navigate('/dashboard'), 1500)
+        // Email confirmation may be required before signing in.
       }
+    } else if (mode === 'forgot') {
+      const result = await supabase?.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/auth/reset' })
+      if (!result || result.error) setErrorMessage(result?.error?.message || 'Cloud authentication is unavailable.')
+      else setSuccessMessage('If this email is registered, password reset instructions have been requested.')
     } else {
-      setSuccessMessage('Password reset instructions sent if email exists.')
+      const result = await supabase?.auth.updateUser({ password })
+      if (!result || result.error) setErrorMessage(result?.error?.message || 'Password recovery is unavailable.')
+      else {setSuccessMessage('Password updated. Please sign in.');setMode('login')}
     }
 
     setLoading(false)
@@ -70,6 +77,7 @@ export const AuthPage: React.FC = () => {
             {mode === 'login' && 'Welcome to LyricsType'}
             {mode === 'register' && 'Create Your Account'}
             {mode === 'forgot' && 'Reset Password'}
+            {mode === 'reset' && 'Choose a new password'}
           </h2>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
             Synchronize your typing speed with music.
@@ -81,7 +89,7 @@ export const AuthPage: React.FC = () => {
           <div className="mt-6 flex items-start gap-2.5 rounded-2xl bg-blue-500/10 p-3.5 text-xs text-blue-400 border border-blue-500/20">
             <Sparkles className="h-4 w-4 shrink-0 mt-0.5" />
             <span>
-              Cloud auth is in local sandbox/offline mode. You can continue as Guest or test accounts locally.
+              Cloud accounts are currently unavailable. Guest practice and local statistics remain available.
             </span>
           </div>
         )}
@@ -119,7 +127,7 @@ export const AuthPage: React.FC = () => {
             </div>
           )}
 
-          <div>
+          {mode !== 'reset' && <div>
             <label className="text-xs font-medium text-[var(--text-muted)]">Email Address:</label>
             <div className="relative mt-1">
               <Mail className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
@@ -132,7 +140,7 @@ export const AuthPage: React.FC = () => {
                 className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-main)] py-2.5 pl-10 pr-4 text-xs text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
-          </div>
+          </div>}
 
           {mode !== 'forgot' && (
             <div>
@@ -153,13 +161,14 @@ export const AuthPage: React.FC = () => {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !isSupabaseConfigured}
             className="mt-2 flex items-center justify-center gap-2 rounded-2xl bg-[var(--accent)] py-3 text-sm font-bold text-black shadow-lg shadow-[var(--accent-glow)] transition-all hover:scale-105 active:scale-95 disabled:opacity-50"
           >
             <span>
               {mode === 'login' && 'Sign In'}
               {mode === 'register' && 'Create Account'}
               {mode === 'forgot' && 'Send Reset Link'}
+              {mode === 'reset' && 'Update password'}
             </span>
             <ArrowRight className="h-4 w-4" />
           </button>

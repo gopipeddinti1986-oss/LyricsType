@@ -33,11 +33,11 @@ export const Navbar: React.FC = () => {
   ]
 
   const themes: { id: AppTheme; label: string; color: string }[] = [
-    { id: 'spotify', label: 'Spotify Emerald', color: '#1DB954' },
+    { id: 'spotify', label: 'Deep Purple', color: '#bda1ff' },
     { id: 'monkeytype', label: 'Monkeytype Amber', color: '#e2b714' },
     { id: 'cyberpunk', label: 'Cyberpunk Neon', color: '#00f0ff' },
     { id: 'synthwave', label: 'Synthwave Glow', color: '#f72585' },
-    { id: 'light', label: 'Solarized Light', color: '#0284c7' },
+    { id: 'light', label: 'Lavender Light', color: '#ad88f2' },
   ]
 
   const toggleSound = () => {

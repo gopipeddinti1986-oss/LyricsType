@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
+import type { User } from '@supabase/supabase-js'
+import { syncCloudSessions } from '@/lib/cloudSessions'
 import type { UserProfile } from '@/types'
 import { supabase, isSupabaseConfigured } from '@/lib/supabase'
 import { DEFAULT_PREFERENCES, loadStoredPreferences } from '@/lib/storage'
@@ -48,61 +50,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true)
   const [isGuest, setIsGuest] = useState(false)
 
-  useEffect(() => {
-    async function initAuth() {
-      if (isSupabaseConfigured && supabase) {
-        try {
-          const { data } = await supabase.auth.getSession()
-          if (data?.session?.user) {
-            const sbUser = data.session.user
-            // Fetch profile record
-            const { data: profile } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', sbUser.id)
-              .single()
-
-            if (profile) {
-              setUser({
-                id: profile.id,
-                email: sbUser.email || '',
-                username: profile.username || 'MusicTyper',
-                avatarUrl: profile.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${profile.id}`,
-                bio: profile.bio || '',
-                createdAt: profile.created_at || new Date().toISOString(),
-                totalPracticeTimeSeconds: profile.total_practice_time_seconds || 0,
-                totalSessions: profile.total_sessions || 0,
-                bestWpm: profile.best_wpm || 0,
-                averageWpm: profile.average_wpm || 0,
-                averageAccuracy: profile.average_accuracy || 100,
-                preferences: profile.preferences || DEFAULT_PREFERENCES,
-              })
-              setIsGuest(false)
-              setIsLoading(false)
-              return
-            }
-          }
-        } catch (err) {
-          console.warn('Supabase auth check failed, falling back to guest mode', err)
-        }
-      }
-
-      // Default to guest session
-      const guest = getInitialGuestUser()
-      setUser(guest)
-      setIsGuest(true)
-      setIsLoading(false)
+  const loadProfile = async (sbUser: User) => {
+    if (!supabase) return
+    let {data: profile} = await supabase.from('profiles').select('*').eq('id', sbUser.id).maybeSingle()
+    if (!profile) {
+      const username = String(sbUser.user_metadata.username || ('Typist_' + sbUser.id.slice(0,8))).slice(0,60)
+      const result = await supabase.from('profiles').upsert({id:sbUser.id,username,email:sbUser.email}).select().single()
+      if (result.error) throw result.error
+      profile = result.data
     }
-
-    initAuth()
-  }, [])
-
+    await syncCloudSessions(sbUser.id).catch(console.warn)
+    setUser({id:sbUser.id,email:sbUser.email||'',username:profile.username,avatarUrl:profile.avatar_url,bio:profile.bio,createdAt:profile.created_at,totalPracticeTimeSeconds:profile.total_practice_time_seconds||0,totalSessions:profile.total_sessions||0,bestWpm:profile.best_wpm||0,averageWpm:profile.average_wpm||0,averageAccuracy:profile.average_accuracy??100,preferences:loadStoredPreferences()})
+    setIsGuest(false);setIsLoading(false)
+  }
+  const guestMode = () => {setUser(getInitialGuestUser());setIsGuest(true);setIsLoading(false)}
+  useEffect(()=>{
+    let disposed=false
+    if (!supabase) {guestMode();return}
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
+      if (event === 'TOKEN_REFRESHED') return
+      // Do not await additional auth/database calls inside the auth callback.
+      window.setTimeout(()=>{if(disposed)return; if(session?.user) void loadProfile(session.user).catch(()=>guestMode());else guestMode()},0)
+    })
+    return ()=>{disposed=true;subscription.unsubscribe()}
+  },[])
   const signInWithEmail = async (email: string, password: string) => {
     if (!isSupabaseConfigured || !supabase) {
       return { error: new Error('Supabase is not configured yet. Using guest mode.') }
     }
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    return { error: error ? new Error(error.message) : null }
+    const { data,error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) return {error:new Error(error.message)}
+    try { if(data.user) await loadProfile(data.user) } catch {return {error:new Error('Signed in, but profile setup failed. Please retry.')}}
+    return {error:null}
   }
 
   const signUpWithEmail = async (email: string, password: string, username: string) => {
@@ -116,13 +95,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         data: { username },
       },
     })
-    if (data?.user && !error) {
-      // create profile row
-      await supabase.from('profiles').insert({
-        id: data.user.id,
-        username,
-        email,
-      })
+    if (data.session?.user && !error) {
+      try {await loadProfile(data.session.user)} catch {return {error:new Error('Account created, but profile setup failed.')}}
     }
     return { error: error ? new Error(error.message) : null }
   }

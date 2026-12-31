@@ -36,11 +36,12 @@ export function saveStoredPreferences(prefs: UserPreferences): void {
   }
 }
 
-export function loadStoredSessions(): TypingSessionRecord[] {
+export function loadStoredSessions(userId?: string): TypingSessionRecord[] {
   try {
     const raw = localStorage.getItem(SESSIONS_KEY)
     if (raw) {
-      return JSON.parse(raw)
+      const list = JSON.parse(raw) as TypingSessionRecord[]
+      return userId ? list.filter(s => s.userId === userId) : list
     }
   } catch (err) {
     console.error('Failed to load sessions from localStorage', err)
@@ -51,6 +52,8 @@ export function loadStoredSessions(): TypingSessionRecord[] {
 export function saveStoredSession(session: TypingSessionRecord): void {
   try {
     const sessions = loadStoredSessions()
+    const index=sessions.findIndex(s=>s.id===session.id)
+    if(index>=0) sessions.splice(index,1)
     sessions.unshift(session) // Latest first
     // Keep max 200 sessions locally
     const trimmed = sessions.slice(0, 200)
@@ -85,4 +88,15 @@ export function saveCustomSong(song: Song): void {
   } catch (err) {
     console.error('Failed to save custom song to localStorage', err)
   }
+}
+
+const FAVORITES_KEY = 'lyricstype_favorites'
+export function loadFavorites(): string[] {
+  try { return JSON.parse(localStorage.getItem(FAVORITES_KEY) || '[]') as string[] } catch { return [] }
+}
+export function toggleFavorite(id: string): string[] {
+  const current = loadFavorites()
+  const next = current.includes(id) ? current.filter(value=>value!==id) : [...current,id]
+  localStorage.setItem(FAVORITES_KEY,JSON.stringify(next))
+  return next
 }

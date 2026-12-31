@@ -25,6 +25,7 @@ export interface Song {
   artist: string
   youtubeUrl: string
   youtubeVideoId: string
+  audioUrl?: string
   coverUrl?: string
   duration: number // in seconds
   language: string
@@ -48,6 +49,7 @@ export interface TypingMetrics {
   errorsCount: number
   elapsedSeconds: number
   completionRate: number // percentage of song/lyrics completed
+  wpmHistory?: number[]
   characterStats: Record<string, { correct: number; incorrect: number }>
 }
 

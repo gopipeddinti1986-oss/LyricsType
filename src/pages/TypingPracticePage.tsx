@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   Music,
@@ -9,10 +9,12 @@ import {
   Share2,
 } from 'lucide-react'
 import { CURATED_SONGS } from '@/data/curatedSongs'
-import { loadCustomSongs, saveStoredSession } from '@/lib/storage'
+import { loadCustomSongs, saveStoredSession, saveCustomSong } from '@/lib/storage'
+import { LocalAudioPlayer, type PlaybackControls } from '@/components/player/LocalAudioPlayer'
 import { YouTubePlayer } from '@/components/player/YouTubePlayer'
 import { TypingEngineComponent } from '@/components/typing/TypingEngineComponent'
 import { ManualLyricsEditor } from '@/components/lyrics/ManualLyricsEditor'
+import { saveCloudSession } from '@/lib/cloudSessions'
 import { useAuth } from '@/context/AuthContext'
 import type { Song, TypingMode, TypingMetrics, TypingSessionRecord, LyricSegment } from '@/types'
 
@@ -35,10 +37,11 @@ export const TypingPracticePage: React.FC = () => {
   const [activeLyrics, setActiveLyrics] = useState<LyricSegment[]>(currentSong.lyrics)
   const [playbackTime, setPlaybackTime] = useState(0)
   const [songDuration, setSongDuration] = useState(currentSong.duration || 180)
-  const [mode, setMode] = useState<TypingMode>('rhythm')
+  const [mode, setMode] = useState<TypingMode>('normal')
   const [showLyricsEditor, setShowLyricsEditor] = useState(false)
   const [isPlayingMusic, setIsPlayingMusic] = useState(false)
 
+  const controls = useRef<PlaybackControls|null>(null)
   // Update lyrics when song changes
   useEffect(() => {
     setActiveLyrics(currentSong.lyrics)
@@ -50,7 +53,7 @@ export const TypingPracticePage: React.FC = () => {
   }, [])
 
   const handleSongComplete = (metrics: TypingMetrics) => {
-    const sessionId = `session-${Date.now()}`
+    const sessionId = crypto.randomUUID()
     const record: TypingSessionRecord = {
       id: sessionId,
       songId: currentSong.id,
@@ -63,11 +66,13 @@ export const TypingPracticePage: React.FC = () => {
     }
 
     saveStoredSession(record)
+    void saveCloudSession(record).catch(console.warn)
     navigate(`/results/${sessionId}`, { state: { session: record } })
   }
 
   const handleApplyCustomLyrics = (newSegments: LyricSegment[], _lang: string) => {
     setActiveLyrics(newSegments)
+    saveCustomSong({ ...currentSong, lyrics: newSegments, language: _lang })
     setShowLyricsEditor(false)
   }
 
@@ -114,12 +119,10 @@ export const TypingPracticePage: React.FC = () => {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         {/* Left Column: YouTube Player */}
         <div className="lg:col-span-5 flex flex-col gap-4">
-          <YouTubePlayer
-            videoId={currentSong.youtubeVideoId}
-            onTimeUpdate={handleTimeUpdate}
-            onPlaybackStateChange={setIsPlayingMusic}
-            autoPlay={false}
-          />
+          {currentSong.audioUrl
+            ? <LocalAudioPlayer src={currentSong.audioUrl} onTimeUpdate={handleTimeUpdate} onPlaybackStateChange={setIsPlayingMusic} controls={controls}/>
+            : <YouTubePlayer videoId={currentSong.youtubeVideoId} onTimeUpdate={handleTimeUpdate} onPlaybackStateChange={setIsPlayingMusic} autoPlay={false} controls={controls} />}
+
 
           {/* Song Details Card */}
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4 text-xs font-mono text-[var(--text-muted)]">
@@ -143,6 +146,10 @@ export const TypingPracticePage: React.FC = () => {
           <TypingEngineComponent
             segments={activeLyrics}
             playbackTime={playbackTime}
+            playbackRunning={isPlayingMusic}
+            onPauseMusic={()=>controls.current?.pause()}
+            onResumeMusic={()=>controls.current?.play()}
+            onRestartMusic={()=>controls.current?.restart()}
             mode={mode}
             onModeChange={setMode}
             onSongComplete={handleSongComplete}

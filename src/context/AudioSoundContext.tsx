@@ -20,7 +20,7 @@ export const AudioSoundProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const setSoundEffect = (soundEffect: KeyboardSound) => {
     setPreferences((prev) => {
       const updated = { ...prev, soundEffect }
-      saveStoredPreferences(updated)
+      saveStoredPreferences({...loadStoredPreferences(),soundEffect:updated.soundEffect,soundVolume:updated.soundVolume})
       return updated
     })
   }
@@ -28,7 +28,7 @@ export const AudioSoundProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const setSoundVolume = (soundVolume: number) => {
     setPreferences((prev) => {
       const updated = { ...prev, soundVolume }
-      saveStoredPreferences(updated)
+      saveStoredPreferences({...loadStoredPreferences(),soundEffect:updated.soundEffect,soundVolume:updated.soundVolume})
       return updated
     })
   }

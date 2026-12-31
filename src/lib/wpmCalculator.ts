@@ -19,6 +19,7 @@ export interface CalculationInput {
   errorsCount: number
   elapsedSeconds: number
   totalTargetChars: number
+  productiveChars?: number
   characterStats?: Record<string, { correct: number; incorrect: number }>
 }
 
@@ -34,15 +35,16 @@ export function calculateTypingMetrics(input: CalculationInput): TypingMetrics {
     elapsedSeconds,
     totalTargetChars,
     characterStats = {},
+    productiveChars = correctChars,
   } = input
 
-  const minutes = Math.max(elapsedSeconds / 60, 0.001) // Prevent division by zero
+  const minutes = Math.max(elapsedSeconds, 1) / 60 // Prevent division by zero
 
   // Gross WPM: All typed characters including mistakes divided by standard word length (5)
   const grossWpm = Math.round((totalTypedChars / STANDARD_WORD_LENGTH) / minutes)
 
   // Net WPM: Correct characters only divided by 5 per minute
-  const netWpm = Math.max(0, Math.round((correctChars / STANDARD_WORD_LENGTH) / minutes))
+  const netWpm = Math.max(0, Math.round((productiveChars / STANDARD_WORD_LENGTH) / minutes))
 
   // Accuracy percentage
   const accuracy = totalTypedChars > 0 
@@ -51,7 +53,7 @@ export function calculateTypingMetrics(input: CalculationInput): TypingMetrics {
 
   // Completion percentage of current lyrics
   const completionRate = totalTargetChars > 0
-    ? Math.min(100, Math.max(0, parseFloat(((correctChars / totalTargetChars) * 100).toFixed(1))))
+    ? Math.min(100, Math.max(0, parseFloat(((productiveChars / totalTargetChars) * 100).toFixed(1))))
     : 0
 
   return {

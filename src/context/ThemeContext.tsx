@@ -29,7 +29,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setTheme = (theme: AppTheme) => {
     setPreferences((prev) => {
       const updated = { ...prev, theme }
-      saveStoredPreferences(updated)
+      saveStoredPreferences({...loadStoredPreferences(),theme:updated.theme,fontSize:updated.fontSize,distractionFree:updated.distractionFree})
       return updated
     })
   }
@@ -37,7 +37,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setFontSize = (fontSize: UserPreferences['fontSize']) => {
     setPreferences((prev) => {
       const updated = { ...prev, fontSize }
-      saveStoredPreferences(updated)
+      saveStoredPreferences({...loadStoredPreferences(),theme:updated.theme,fontSize:updated.fontSize,distractionFree:updated.distractionFree})
       return updated
     })
   }
@@ -45,7 +45,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const setDistractionFree = (distractionFree: boolean) => {
     setPreferences((prev) => {
       const updated = { ...prev, distractionFree }
-      saveStoredPreferences(updated)
+      saveStoredPreferences({...loadStoredPreferences(),theme:updated.theme,fontSize:updated.fontSize,distractionFree:updated.distractionFree})
       return updated
     })
   }

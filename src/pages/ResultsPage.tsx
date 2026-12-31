@@ -35,7 +35,7 @@ export const ResultsPage: React.FC = () => {
   const [session, setSession] = useState<TypingSessionRecord | null>(() => {
     if (location.state?.session) return location.state.session
     const sessions = loadStoredSessions()
-    return sessions.find((s) => s.id === sessionId) || sessions[0] || null
+    return sessions.find((s) => s.id === sessionId) || null
   })
 
   const [coachAnalysis, setCoachAnalysis] = useState<AICoachAnalysis | null>(null)
@@ -85,14 +85,10 @@ export const ResultsPage: React.FC = () => {
 
   const { metrics } = session
 
-  // Mock performance curve data based on elapsed time and WPM
-  const chartData = [
-    { time: '0s', wpm: Math.round(metrics.netWpm * 0.7), acc: metrics.accuracy },
-    { time: `${Math.round(metrics.elapsedSeconds * 0.25)}s`, wpm: Math.round(metrics.netWpm * 0.85), acc: metrics.accuracy },
-    { time: `${Math.round(metrics.elapsedSeconds * 0.5)}s`, wpm: Math.round(metrics.netWpm * 1.05), acc: metrics.accuracy },
-    { time: `${Math.round(metrics.elapsedSeconds * 0.75)}s`, wpm: Math.round(metrics.netWpm * 0.98), acc: metrics.accuracy },
-    { time: `${metrics.elapsedSeconds}s`, wpm: metrics.netWpm, acc: metrics.accuracy },
-  ]
+  // Only chart samples recorded during this session.
+  const chartData = (metrics.wpmHistory?.length ? metrics.wpmHistory : [metrics.netWpm]).map((wpm, index, list) => ({
+    time: list.length === 1 ? `${metrics.elapsedSeconds}s` : `${index + 1}s`, wpm
+  }))
 
   const handleShare = () => {
     const text = `🎵 I just scored ${metrics.netWpm} WPM with ${metrics.accuracy}% accuracy typing to "${session.songTitle}" on LyricsType! Beat my score: ${window.location.origin}`

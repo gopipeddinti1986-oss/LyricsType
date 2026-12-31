@@ -13,11 +13,13 @@ import {
 import type { LyricSegment, TypingMode, TypingMetrics } from '@/types'
 import { useTypingEngine } from '@/hooks/useTypingEngine'
 import { useAudioSound } from '@/context/AudioSoundContext'
+import { graphemes } from '@/lib/typingEngine'
 import { VirtualKeyboard } from './VirtualKeyboard'
 
 interface TypingEngineComponentProps {
   segments: LyricSegment[]
   playbackTime: number
+  playbackRunning?: boolean
   mode: TypingMode
   onModeChange: (mode: TypingMode) => void
   onSongComplete: (metrics: TypingMetrics) => void
@@ -29,6 +31,7 @@ interface TypingEngineComponentProps {
 export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
   segments,
   playbackTime,
+  playbackRunning,
   mode,
   onModeChange,
   onSongComplete,
@@ -41,6 +44,8 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
   const inputTrapRef = useRef<HTMLInputElement>(null)
   const { playKeySound, playSuccessSound } = useAudioSound()
 
+  const heldForPractice = useRef(false)
+  const [composition, setComposition] = useState<string | null>(null)
   const [showKeyboard, setShowKeyboard] = useState(false)
   const [lastTyped, setLastTyped] = useState<{ char: string; isCorrect: boolean } | null>(null)
 
@@ -51,11 +56,12 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
     isPaused,
     setIsPaused,
     isCompleted,
-    handleKeyDown,
+    handleInput,
     restart,
   } = useTypingEngine({
     segments,
     playbackTime,
+    playbackRunning,
     mode,
     onCharacterTyped: (char, isCorrect) => {
       setLastTyped({ char, isCorrect })
@@ -63,10 +69,18 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
     },
     onLineComplete: () => {
       playSuccessSound()
+      if (heldForPractice.current) { heldForPractice.current = false; onResumeMusic?.() }
     },
     onSongComplete,
   })
 
+  useEffect(()=>{
+    const end = segments[currentLineIndex]?.endTime
+    if (mode === 'practice' && playbackRunning && end !== undefined && playbackTime >= end && !isCompleted) {
+      heldForPractice.current = true
+      onPauseMusic?.()
+    }
+  },[mode,playbackRunning,playbackTime,currentLineIndex,isCompleted,segments,onPauseMusic])
   // Keep hidden input focused for immediate keystrokes
   useEffect(() => {
     inputTrapRef.current?.focus()
@@ -108,12 +122,24 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
       onClick={() => inputTrapRef.current?.focus()}
       className="relative flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-2xl transition-all"
     >
-      {/* Hidden input to capture physical keyboard events smoothly */}
+      {/* Native input supports mobile keyboards and IME composition. */}
       <input
         ref={inputTrapRef}
         type="text"
-        className="sr-only opacity-0 pointer-events-none"
-        onKeyDown={handleKeyDown}
+        className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-main)] px-4 py-3 font-mono text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
+        aria-label="Type the active line here"
+        placeholder="Type the active line here…"
+        value={composition ?? inputBuffer}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        disabled={isPaused || isCompleted}
+        onPaste={e => e.preventDefault()}
+        onDrop={e => e.preventDefault()}
+        onCompositionStart={() => setComposition(inputBuffer)}
+        onCompositionEnd={e => { setComposition(null); handleInput(e.currentTarget.value) }}
+        onChange={e => composition !== null ? setComposition(e.target.value) : handleInput(e.target.value)}
         autoFocus
       />
 
@@ -170,6 +196,7 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
                 key={m}
                 onClick={(e) => {
                   e.stopPropagation()
+                  heldForPractice.current = false
                   onModeChange(m)
                 }}
                 className={`rounded-lg px-2.5 py-1 capitalize transition-all ${
@@ -249,10 +276,10 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
                 </div>
 
                 <div className="font-mono text-xl sm:text-2xl leading-relaxed tracking-wide text-left">
-                  {targetLineText.split('').map((char, charIdx) => {
-                    const isTyped = charIdx < inputBuffer.length
-                    const isCurrent = charIdx === inputBuffer.length
-                    const typedChar = inputBuffer[charIdx]
+                  {graphemes(targetLineText).map((char, charIdx) => {
+                    const isTyped = charIdx < graphemes(inputBuffer).length
+                    const isCurrent = charIdx === graphemes(inputBuffer).length
+                    const typedChar = graphemes(inputBuffer)[charIdx]
                     const isCorrect = typedChar === char
 
                     let charClass = 'text-[var(--text-muted)]'
@@ -272,7 +299,7 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
                     )
                   })}
                   {/* Caret at end of line */}
-                  {inputBuffer.length >= targetLineText.length && (
+                  {graphemes(inputBuffer).length >= graphemes(targetLineText).length && (
                     <span className="animate-caret inline-block h-6 w-0.5 bg-[var(--accent)]" />
                   )}
                 </div>
@@ -309,7 +336,7 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
       {showKeyboard && (
         <div className="pt-2 border-t border-[var(--border)] animate-in fade-in">
           <VirtualKeyboard
-            activeChar={targetLineText[inputBuffer.length]}
+            activeChar={graphemes(targetLineText)[graphemes(inputBuffer).length]}
             lastTypedChar={lastTyped?.char}
             isLastCorrect={lastTyped?.isCorrect}
           />

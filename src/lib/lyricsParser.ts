@@ -128,29 +128,21 @@ export function extractYouTubeVideoId(urlOrId: string): string | null {
   if (!urlOrId || typeof urlOrId !== 'string') return null
   const trimmed = urlOrId.trim()
 
-  // Common YouTube URL regex patterns
-  const patterns = [
-    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|watch\?v=|watch\?.+&v=))([\w-]{11})/,
-    /[?&]v=([^&#]{11})/,
-  ]
-
-  for (const pattern of patterns) {
-    const match = trimmed.match(pattern)
-    if (match && match[1] && match[1].length === 11) {
-      return match[1]
-    }
-  }
-
-  // Direct 11-character video ID
-  // YouTube video IDs use base64 characters: [a-zA-Z0-9_-], but valid IDs have mixed case/digits,
-  // not generic English slug words like "invalid-url" or "example-test"
   if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
-    // If it's a generic hyphenated word without digits or mixed uppercase, treat as invalid
-    if (trimmed.includes('-') && !/[0-9]/.test(trimmed) && !/[A-Z]/.test(trimmed)) {
-      return null
-    }
+    if (trimmed.includes('-') && !/[0-9A-Z]/.test(trimmed)) return null
     return trimmed
   }
-
+  try {
+    const url = new URL(trimmed.startsWith('http') ? trimmed : 'https://' + trimmed)
+    if (!['http:', 'https:'].includes(url.protocol)) return null
+    const host = url.hostname.toLowerCase()
+    let id: string | null = null
+    if (host === 'youtu.be') id = url.pathname.split('/')[1]
+    else if (['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','www.youtube-nocookie.com'].includes(host)) {
+      if (url.pathname === '/watch') id = url.searchParams.get('v')
+      else if (/^\/(embed|v|shorts|live)\//.test(url.pathname)) id = url.pathname.split('/')[2]
+    }
+    return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null
+  } catch { return null }
   return null
 }

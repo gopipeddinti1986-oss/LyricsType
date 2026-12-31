@@ -10,10 +10,11 @@ import {
   Sparkles,
   Check,
   AlertCircle,
+  Heart,
 } from 'lucide-react'
 import { CURATED_SONGS } from '@/data/curatedSongs'
-import { loadCustomSongs, saveCustomSong } from '@/lib/storage'
-import { extractYouTubeVideoId, parsePlainTextLyrics } from '@/lib/lyricsParser'
+import { loadCustomSongs, saveCustomSong, loadFavorites, toggleFavorite, loadStoredSessions } from '@/lib/storage'
+import { extractYouTubeVideoId, parsePlainTextLyrics, parseLrc } from '@/lib/lyricsParser'
 import type { Song } from '@/types'
 
 export const SongCatalogPage: React.FC = () => {
@@ -22,6 +23,9 @@ export const SongCatalogPage: React.FC = () => {
   const [selectedLanguage, setSelectedLanguage] = useState('All')
   const [selectedDifficulty, setSelectedDifficulty] = useState('All')
   const [selectedGenre, setSelectedGenre] = useState('All')
+  const [favorites,setFavorites] = useState(loadFavorites)
+  const [collection,setCollection] = useState<'all'|'favorites'|'recent'>('all')
+  const recent = useMemo(()=>new Set(loadStoredSessions().map(s=>s.songId)),[])
 
   // Custom song modal state
   const [showAddModal, setShowAddModal] = useState(false)
@@ -30,43 +34,16 @@ export const SongCatalogPage: React.FC = () => {
   const [customArtist, setCustomArtist] = useState('')
   const [customLyrics, setCustomLyrics] = useState('')
   const [customError, setCustomError] = useState('')
-  const [isFetchingMeta, setIsFetchingMeta] = useState(false)
 
-  // Auto-fetch YouTube metadata using oEmbed
-  const handleUrlBlur = async () => {
-    const videoId = extractYouTubeVideoId(customUrl)
-    if (!videoId) return
 
-    setIsFetchingMeta(true)
-    try {
-      const res = await fetch(`https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`)
-      if (res.ok) {
-        const data = await res.json()
-        if (data.title && !customTitle) {
-          // Parse "Artist - Title" or default
-          if (data.title.includes(' - ')) {
-            const parts = data.title.split(' - ')
-            setCustomArtist(parts[0].trim())
-            setCustomTitle(parts.slice(1).join(' - ').trim())
-          } else {
-            setCustomTitle(data.title)
-            if (data.author_name) setCustomArtist(data.author_name)
-          }
-        }
-      }
-    } catch {
-      // Ignore background oembed fetch error
-    } finally {
-      setIsFetchingMeta(false)
-    }
-  }
-
+  const [authorized, setAuthorized] = useState(false)
+  const [customLanguage, setCustomLanguage] = useState('English')
   // Load custom songs from local storage
   const [customSongsList, setCustomSongsList] = useState<Song[]>(() => loadCustomSongs())
 
   // Combine curated and custom songs
   const allSongs = useMemo(() => {
-    return [...customSongsList, ...CURATED_SONGS]
+    return [...customSongsList, ...CURATED_SONGS.filter(song=>!customSongsList.some(custom=>custom.id===song.id))]
   }, [customSongsList])
 
   // Filter songs
@@ -81,9 +58,9 @@ export const SongCatalogPage: React.FC = () => {
       const matchesDiff = selectedDifficulty === 'All' || song.difficulty === selectedDifficulty
       const matchesGenre = selectedGenre === 'All' || song.genre.includes(selectedGenre)
 
-      return matchesSearch && matchesLang && matchesDiff && matchesGenre
+      return matchesSearch && matchesLang && matchesDiff && matchesGenre && (collection==='all' || (collection==='favorites' ? favorites.includes(song.id) : recent.has(song.id)))
     })
-  }, [allSongs, searchQuery, selectedLanguage, selectedDifficulty, selectedGenre])
+  }, [allSongs, searchQuery, selectedLanguage, selectedDifficulty, selectedGenre, collection, favorites, recent])
 
   const handleAddCustomSong = (e: React.FormEvent) => {
     e.preventDefault()
@@ -100,12 +77,9 @@ export const SongCatalogPage: React.FC = () => {
       return
     }
 
-    const segments = customLyrics.trim()
-      ? parsePlainTextLyrics(customLyrics)
-      : [
-          { id: '1', time: 5, endTime: 10, text: 'Sample line 1 - use the Lyrics Studio to adjust timestamps' },
-          { id: '2', time: 10, endTime: 15, text: 'Sample line 2 - type along as you listen to the music' },
-        ]
+    if (!authorized) { setCustomError('Confirm you have permission to use this track and text.'); return }
+    const segments = parseLrc(customLyrics).length ? parseLrc(customLyrics) : parsePlainTextLyrics(customLyrics)
+    if (!segments.length) { setCustomError('Enter practice text or timestamped LRC lyrics you have permission to use.'); return }
 
     const newSong: Song = {
       id: `custom-${videoId}-${Date.now()}`,
@@ -113,9 +87,9 @@ export const SongCatalogPage: React.FC = () => {
       artist: customArtist.trim() || 'Unknown Artist',
       youtubeUrl: customUrl,
       youtubeVideoId: videoId,
-      coverUrl: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+
       duration: 180,
-      language: 'English',
+      language: customLanguage,
       genre: 'Custom Track',
       difficulty: 'medium',
       hasSyncLyrics: true,
@@ -129,7 +103,7 @@ export const SongCatalogPage: React.FC = () => {
     navigate(`/play/${newSong.id}`)
   }
 
-  const languages = ['All', 'English', 'Telugu', 'Spanish']
+  const languages = ['All', 'English', 'Telugu', 'Spanish', 'Hindi', 'Tamil']
   const difficulties = ['All', 'easy', 'medium', 'hard', 'extreme']
 
   return (
@@ -141,7 +115,7 @@ export const SongCatalogPage: React.FC = () => {
             Song Catalog
           </h1>
           <p className="text-sm text-[var(--text-muted)]">
-            Explore curated music tracks or paste any custom YouTube link to practice typing.
+            Practice with original demo tracks or add a YouTube track and text you have permission to use.
           </p>
         </div>
 
@@ -205,20 +179,20 @@ export const SongCatalogPage: React.FC = () => {
         </div>
       </div>
 
+      <div className="flex gap-2 flex-wrap">
+        {(['all','favorites','recent'] as const).map(value=><button key={value} onClick={()=>setCollection(value)} className={`px-4 py-2 rounded-xl text-sm border border-[var(--border)] ${collection===value?'bg-[var(--accent)] text-black':'text-[var(--text-main)]'}`}>{value==='all'?'All tracks':value==='favorites'?'Favorites':'Recently practiced'}</button>)}
+        <select aria-label="Genre" value={selectedGenre} onChange={e=>setSelectedGenre(e.target.value)} className="rounded-xl p-2 bg-[var(--bg-card)] border border-[var(--border)] text-sm"><option>All</option><option>Lo-fi</option><option>Custom Track</option></select>
+      </div>
       {/* Song Cards Grid */}
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {filteredSongs.map((song) => (
+          <div key={song.id} className="relative">
           <Link
-            key={song.id}
             to={`/play/${song.id}`}
             className="group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4 transition-all hover:-translate-y-1 hover:border-[var(--accent)] hover:shadow-xl hover:shadow-[var(--accent-glow)]"
           >
-            <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
-              <img
-                src={song.coverUrl || `https://img.youtube.com/vi/${song.youtubeVideoId}/hqdefault.jpg`}
-                alt={song.title}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-85"
-              />
+            <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-gradient-to-br from-violet-950 via-purple-700 to-indigo-950 flex items-center justify-center">
+              <Music className="h-16 w-16 text-violet-200/60" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
               <div className="absolute bottom-2 left-2 flex items-center gap-2">
                 <span className="rounded bg-black/60 px-2 py-0.5 text-[10px] font-mono text-white/90 backdrop-blur-sm">
@@ -240,17 +214,19 @@ export const SongCatalogPage: React.FC = () => {
                 </h3>
                 {song.isCurated && (
                   <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20">
-                    Verified
+                    Original demo
                   </span>
                 )}
               </div>
               <span className="text-xs text-[var(--text-muted)]">{song.artist}</span>
               <div className="mt-2 flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
                 <span>{song.genre}</span>
-                <span>{song.lyrics.length} Lines Synced</span>
+                <span>{song.lyrics.length} lines • {song.duration}s</span>
               </div>
             </div>
           </Link>
+          <button type="button" aria-label={favorites.includes(song.id)?'Remove favorite':'Add favorite'} aria-pressed={favorites.includes(song.id)} onClick={()=>setFavorites(toggleFavorite(song.id))} className="absolute top-6 right-6 rounded-full bg-black/70 p-2 text-white"><Heart className={`h-5 w-5 ${favorites.includes(song.id)?'fill-pink-400 text-pink-400':''}`}/></button>
+          </div>
         ))}
       </div>
 
@@ -269,7 +245,7 @@ export const SongCatalogPage: React.FC = () => {
       {/* Add Custom Song Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-lg rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-2xl">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-auto rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
               <div className="flex items-center gap-2">
                 <Film className="h-5 w-5 text-red-500" />
@@ -298,18 +274,13 @@ export const SongCatalogPage: React.FC = () => {
                   <label className="text-xs font-medium text-[var(--text-muted)]">
                     YouTube Song URL or Video ID:
                   </label>
-                  {isFetchingMeta && (
-                    <span className="text-[10px] text-[var(--accent)] animate-pulse">
-                      Fetching video title...
-                    </span>
-                  )}
+
                 </div>
                 <input
                   type="text"
                   required
                   value={customUrl}
                   onChange={(e) => setCustomUrl(e.target.value)}
-                  onBlur={handleUrlBlur}
                   placeholder="https://www.youtube.com/watch?v=..."
                   className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-main)] p-2.5 text-xs text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none"
                 />
@@ -323,7 +294,7 @@ export const SongCatalogPage: React.FC = () => {
                     required
                     value={customTitle}
                     onChange={(e) => setCustomTitle(e.target.value)}
-                    placeholder="e.g. Starboy"
+                    placeholder="Track title"
                     className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-main)] p-2.5 text-xs text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
@@ -334,7 +305,7 @@ export const SongCatalogPage: React.FC = () => {
                     type="text"
                     value={customArtist}
                     onChange={(e) => setCustomArtist(e.target.value)}
-                    placeholder="e.g. The Weeknd"
+                    placeholder="Artist name"
                     className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-main)] p-2.5 text-xs text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none"
                   />
                 </div>
@@ -342,17 +313,24 @@ export const SongCatalogPage: React.FC = () => {
 
               <div>
                 <label className="text-xs font-medium text-[var(--text-muted)]">
-                  Lyrics (Optional - or customize later in Lyrics Studio):
+                  Practice text or LRC lyrics:
                 </label>
                 <textarea
                   rows={4}
                   value={customLyrics}
                   onChange={(e) => setCustomLyrics(e.target.value)}
-                  placeholder="Paste lyrics or leave blank to align inside player..."
+                  placeholder="Enter your own text or authorized lyrics…"
                   className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-main)] p-2.5 text-xs text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
 
+              <label className="text-xs text-[var(--text-muted)]">Language
+                <select value={customLanguage} onChange={e=>setCustomLanguage(e.target.value)} className="ml-2 bg-[var(--bg-main)] rounded-lg p-2">{languages.slice(1).map(lang=><option key={lang}>{lang}</option>)}</select>
+              </label>
+              <label className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                <input type="checkbox" checked={authorized} onChange={e=>setAuthorized(e.target.checked)} required />
+                I have permission to use the track and the supplied lyrics or text. They are kept on this device.
+              </label>
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--border)]">
                 <button
                   type="button"
