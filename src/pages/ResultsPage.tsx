@@ -218,7 +218,7 @@ export const ResultsPage: React.FC = () => {
               Typing Coach Feedback
             </h3>
             <span className="text-xs text-[var(--text-muted)]">
-              Analysis of your recorded typing metrics and errors
+              {coachAnalysis?.source === 'groq' ? 'Groq AI analysis' : coachAnalysis?.source === 'local' ? 'Local analysis' : 'Analysis of your recorded typing metrics and errors'}
             </span>
           </div>
         </div>

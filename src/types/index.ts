@@ -120,6 +120,7 @@ export interface MultiplayerRoom {
 }
 
 export interface AICoachAnalysis {
+  source: 'groq' | 'local'
   summary: string
   overallGrade: 'S' | 'A' | 'B' | 'C' | 'D'
   weakKeys: string[]

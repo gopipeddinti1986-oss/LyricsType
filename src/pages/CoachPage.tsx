@@ -63,7 +63,7 @@ export const CoachPage: React.FC = () => {
       <div className="flex flex-col gap-2">
         <div className="inline-flex items-center gap-2 rounded-full bg-purple-500/15 px-4 py-1 text-xs font-semibold text-purple-400 border border-purple-500/30 w-fit">
           <BrainCircuit className="h-4 w-4" />
-          <span>Typing Coach • Local analysis</span>
+          <span>Typing Coach{analysis ? (analysis.source === 'groq' ? ' • Groq AI' : ' • Local analysis') : ''}</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-[var(--text-main)]">
           Intelligent Keystroke Coach

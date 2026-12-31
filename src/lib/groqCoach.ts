@@ -1,5 +1,6 @@
 import type { TypingMetrics, AICoachAnalysis } from '@/types'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { validateCoachAnalysis } from './coachValidation'
 
 export async function analyzeTypingSession(
   metrics: TypingMetrics,
@@ -28,9 +29,8 @@ export async function analyzeTypingSession(
       const { data, error } = await supabase.functions.invoke('groq-coach', {
         body: { metrics, songTitle, songArtist },
       })
-      if (!error && data && data.summary) {
-        return data as AICoachAnalysis
-      }
+      const validated = !error && validateCoachAnalysis(data)
+      if (validated) return { ...validated, source: 'groq' }
     } catch {
       // Fall through to direct or heuristic
     }
@@ -80,6 +80,7 @@ function generateHeuristicAnalysis(
   })
 
   return {
+    source: 'local',
     summary,
     overallGrade: grade,
     weakKeys,
