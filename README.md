@@ -44,3 +44,7 @@ The existing Supabase project was paused at this audit, and restoration was bloc
 ## Release gate
 
 Guest preview may be deployed independently. Full release requires live signup, confirmation and password reset, private account data, session sync, secure RLS, genuine multiplayer room/race flows, server-side validation, Groq function verification, and successful browser tests against the intended production environment.
+
+## Offline use
+
+After the first successful online visit, the service worker caches the application shell, route bundles, and original demo audio. Local practice, settings, history, and coaching do not require a cloud database. YouTube playback still requires internet access. Browser storage is device-local, can be cleared by the browser, and is not a substitute for cloud backup.

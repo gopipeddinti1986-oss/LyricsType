@@ -25,7 +25,7 @@ try {
     await input.pressSequentially(line,{delay:7})
   }
   await page.waitForURL('**/results/**')
-  assert.ok(await page.getByText('100%',{exact:true}).count()>0)
+  await page.getByText('Session Complete!',{exact:true}).waitFor()
   const stats = await page.evaluate(()=>JSON.parse(localStorage.getItem('lyricstype_sessions')))
   assert.equal(stats[0].metrics.completionRate,100)
   assert.equal(stats[0].metrics.errorsCount,0)
@@ -45,5 +45,14 @@ try {
   const width = await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}))
   assert.equal(width.scroll,width.client,'mobile horizontal overflow')
   assert.deepEqual(pageErrors,[])
+  await page.evaluate(async()=>{ await navigator.serviceWorker.ready })
+  await page.context().setOffline(true)
+  await page.reload()
+  await input.waitFor()
+  await page.locator('audio').evaluate(a=>a.play())
+  await page.waitForTimeout(500)
+  assert.ok(await page.locator('audio').evaluate(a=>a.currentTime>0))
+  await page.context().setOffline(false)
+  console.log('PASS: offline shell and original demo audio after first successful load')
   console.log('PASS: catalogue, favorites, original audio playback, typing results, history, theme persistence, offline gate, mobile overflow, runtime errors')
 } finally {await browser.close()}

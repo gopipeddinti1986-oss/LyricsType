@@ -143,3 +143,6 @@ body {
 }
 
 .font-size-small {font-size:14px}.font-size-large {font-size:18px}.font-size-huge {font-size:20px}
+
+html[data-focus-mode] .practice-metadata{display:none}
+html[data-focus-mode] body:has(.practice-page) footer{display:none}

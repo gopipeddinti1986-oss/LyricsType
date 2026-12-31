@@ -77,7 +77,7 @@ export const TypingPracticePage: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col gap-6 py-4">
+    <div className="practice-page flex flex-col gap-6 py-4">
       {/* Top Navigation & Song Banner */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--border)] pb-4">
         <div className="flex items-center gap-3">
@@ -125,7 +125,7 @@ export const TypingPracticePage: React.FC = () => {
 
 
           {/* Song Details Card */}
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4 text-xs font-mono text-[var(--text-muted)]">
+          <div className="practice-metadata rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4 text-xs font-mono text-[var(--text-muted)]">
             <div className="flex items-center justify-between py-1 border-b border-[var(--border)]">
               <span>ACTIVE MODE:</span>
               <span className="capitalize text-[var(--accent)] font-bold">{mode}</span>
@@ -160,7 +160,7 @@ export const TypingPracticePage: React.FC = () => {
       {/* Manual Lyrics Studio Modal */}
       {showLyricsEditor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md animate-in fade-in">
-          <div className="w-full max-w-3xl">
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-auto">
             <ManualLyricsEditor
               currentPlaybackTime={playbackTime}
               songDuration={songDuration}

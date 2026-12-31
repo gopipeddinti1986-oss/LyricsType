@@ -21,6 +21,7 @@ import {
   Tooltip,
 } from 'recharts'
 import { loadStoredSessions } from '@/lib/storage'
+import { isSupabaseConfigured } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
 
 export const DashboardPage: React.FC = () => {
@@ -76,7 +77,7 @@ export const DashboardPage: React.FC = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-[var(--border)] bg-gradient-to-r from-[var(--bg-card)] to-[var(--bg-subtle)] p-6 sm:p-8 shadow-xl">
         <div className="flex items-center gap-4">
           <img
-            src={user?.avatarUrl || 'https://api.dicebear.com/7.x/bottts/svg?seed=User'}
+            src={user?.avatarUrl || '/favicon.svg'}
             alt="Avatar"
             className="h-16 w-16 rounded-2xl bg-[var(--bg-main)] border border-[var(--border)]"
           />
@@ -97,7 +98,7 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {isGuest && (
+        {isGuest && isSupabaseConfigured && (
           <Link
             to="/auth/login"
             className="rounded-xl border border-[var(--accent)] bg-[var(--accent-glow)] px-4 py-2 text-xs font-bold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-black transition-colors"

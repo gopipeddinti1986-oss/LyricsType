@@ -20,11 +20,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     // Apply theme attribute to html document
     const root = document.documentElement
     root.setAttribute('data-theme', preferences.theme)
+    root.toggleAttribute('data-focus-mode', preferences.distractionFree)
 
     // Apply font size class
     root.classList.remove('font-size-small', 'font-size-medium', 'font-size-large', 'font-size-huge')
     root.classList.add(`font-size-${preferences.fontSize}`)
-  }, [preferences.theme, preferences.fontSize])
+  }, [preferences.theme, preferences.fontSize, preferences.distractionFree])
 
   const setTheme = (theme: AppTheme) => {
     setPreferences((prev) => {

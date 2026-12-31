@@ -120,7 +120,7 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
     <div
       ref={containerRef}
       onClick={() => inputTrapRef.current?.focus()}
-      className="relative flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-2xl transition-all"
+      className="relative flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] p-3 sm:p-6 shadow-2xl transition-all"
     >
       {/* Native input supports mobile keyboards and IME composition. */}
       <input
@@ -146,7 +146,7 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
       {/* Top HUD: Live Metrics and Mode Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         {/* Real-time stats */}
-        <div className="flex items-center gap-6 font-mono text-sm">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-6 font-mono text-sm">
           <div className="flex items-center gap-2">
             <Zap className="h-4 w-4 text-[var(--accent)]" />
             <div>
@@ -188,9 +188,9 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
         </div>
 
         {/* Mode Selector and Quick Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {/* Mode pills */}
-          <div className="flex rounded-xl bg-[var(--bg-subtle)] p-1 text-xs font-medium">
+          <div className="flex flex-wrap rounded-xl bg-[var(--bg-subtle)] p-1 text-xs font-medium">
             {(['normal', 'rhythm', 'challenge', 'practice'] as TypingMode[]).map((m) => (
               <button
                 key={m}
@@ -344,7 +344,7 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
       )}
 
       {/* Bottom Status / Instructions */}
-      <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-2 border-t border-[var(--border)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] pt-2 border-t border-[var(--border)]">
         <span>Click anywhere inside and type. Press Backspace to correct.</span>
         <div className="flex items-center gap-3 font-mono">
           <span>PROGRESS: {currentMetrics.completionRate}%</span>

@@ -215,10 +215,10 @@ export const ResultsPage: React.FC = () => {
           </div>
           <div>
             <h3 className="text-lg font-bold text-[var(--text-main)]">
-              Groq AI Typing Coach Feedback
+              Typing Coach Feedback
             </h3>
             <span className="text-xs text-[var(--text-muted)]">
-              Real-time statistical evaluation of rhythm, mistakes, and finger dexterity
+              Analysis of your recorded typing metrics and errors
             </span>
           </div>
         </div>

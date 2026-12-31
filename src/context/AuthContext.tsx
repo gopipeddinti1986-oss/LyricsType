@@ -29,7 +29,7 @@ function getInitialGuestUser(customUsername?: string): UserProfile {
     id: `guest_${Date.now()}`,
     email: `${guestName.toLowerCase()}@guest.local`,
     username: guestName,
-    avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${guestName}`,
+    avatarUrl: '/favicon.svg',
     bio: 'Music and typing enthusiast.',
     createdAt: new Date().toISOString(),
     totalPracticeTimeSeconds: 0,
