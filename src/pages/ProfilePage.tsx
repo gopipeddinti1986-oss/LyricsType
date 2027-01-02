@@ -14,6 +14,12 @@ export const ProfilePage: React.FC = () => {
 
   const [isEditing, setIsEditing] = useState(false)
   const [error,setError]=useState('')
+  const [signingOut,setSigningOut]=useState(false)
+  const handleSignOut=async()=>{
+    if(signingOut)return
+    setSigningOut(true);setError('')
+    try{await signOut()}catch(e){setError(e instanceof Error?e.message:'Sign out failed. Please retry.')}finally{setSigningOut(false)}
+  }
   const [usernameInput, setUsernameInput] = useState(user?.username || '')
   const [bioInput, setBioInput] = useState(user?.bio || '')
 
@@ -74,11 +80,11 @@ export const ProfilePage: React.FC = () => {
             </button>
 
             {!isGuest && <button
-              onClick={()=>void signOut().catch(e=>setError(e.message))}
+              onClick={()=>void handleSignOut()} disabled={signingOut} aria-busy={signingOut}
               className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs font-semibold text-red-400 hover:bg-red-500/20"
             >
               <LogOut className="h-4 w-4" />
-              <span>Sign Out</span>
+              <span>{signingOut?'Signing out…':'Sign Out'}</span>
             </button>}
           </div>
         </div>

@@ -34,12 +34,15 @@ async function login(page,email){
 }
 try {
   const a=await pageFor(),b=await pageFor()
-  const health=await a.request.get(base+'/api/cloud')
+  // Use browser traffic for health checks too; this follows the same proxy and
+  // certificate trust configuration as the application's API calls.
+  const health=await a.goto(base+'/api/cloud')
   assert.equal(health.status(),200)
   assert.equal((await health.json()).database,true)
-  const unauthorized=await a.request.post(base+'/api/cloud',{data:{action:'sync'}})
-  assert.equal(unauthorized.status(),401)
+  const unauthorized=await a.evaluate(async()=>{const r=await fetch('/api/cloud',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'sync'})});return r.status})
+  assert.equal(unauthorized,401)
   await register(a,emailA,'Race QA A')
+  console.log('PASS browser signup and cloud sync')
   await a.reload()
   await a.getByText('Cloud synced · Refresh').waitFor({timeout:45000})
   await a.goto(base+'/settings')
@@ -51,7 +54,7 @@ try {
   for(const line of ['A quiet morning starts with light','Find your pace and breathe','One small step is all we need','Keep moving to the beat'])await entry.pressSequentially(line,{delay:35})
   await a.waitForURL('**/results/**')
   await a.getByText('Session Complete!',{exact:true}).waitFor()
-  if(process.env.REQUIRE_GROQ==='1')await a.getByText('Groq AI analysis',{exact:true}).waitFor({timeout:45000})
+  if(process.env.REQUIRE_GROQ==='1'){await a.getByText('Groq AI analysis',{exact:true}).waitFor({timeout:45000});console.log('PASS real Groq analysis rendered')}
   await a.goto(base+'/dashboard')
   await a.getByText('Cloud synced · Refresh').waitFor({timeout:45000})
   const secondDevice=await pageFor()
@@ -61,6 +64,7 @@ try {
   await secondDevice.goto(base+'/songs')
   await secondDevice.getByRole('button',{name:'Favorites',exact:true}).click()
   await secondDevice.getByRole('link',{name:/Morning Flow/}).waitFor()
+  console.log('PASS second-device history, theme and favorites')
   await register(b,emailB,'Race QA B')
   // Different account must never see the other account's completed history.
   assert.equal(await b.getByText('Morning Flow',{exact:true}).count(),0)
@@ -77,14 +81,21 @@ try {
   assert.ok(target)
   const inputA=a.getByLabel('Your typing'),inputB=b.getByLabel('Your typing')
   await inputA.waitFor();await inputB.waitFor()
+  await Promise.all([a.waitForFunction(()=>document.querySelector('#race-input')&&!document.querySelector('#race-input').disabled),b.waitForFunction(()=>document.querySelector('#race-input')&&!document.querySelector('#race-input').disabled)])
   await Promise.all([inputA.pressSequentially(target,{delay:95}),inputB.pressSequentially(target,{delay:125})])
   await a.getByRole('heading',{name:'Final standings'}).waitFor({timeout:45000})
   await b.getByRole('heading',{name:'Final standings'}).waitFor({timeout:45000})
   assert.equal(await a.getByTestId('race-standings').getByText(/Finished ·/).count(),2)
+  assert.equal(await b.getByTestId('race-standings').getByText(/Finished ·/).count(),2)
+  console.log('PASS both browsers display two completed race standings')
   await a.goto(base+'/profile')
   await a.getByRole('button',{name:'Sign Out',exact:true}).click()
+  // Do not abort the asynchronous Auth request with a full page navigation.
+  await a.getByText('Guest Account',{exact:true}).waitFor({timeout:45000})
+  await a.reload()
+  await a.getByText('Guest Account',{exact:true}).waitFor({timeout:45000})
   await a.goto(base+'/multiplayer')
-  await a.getByRole('heading',{name:'Sign in to race your friends'}).waitFor()
+  await a.getByRole('heading',{name:'Sign in to race your friends'}).waitFor({timeout:45000})
   assert.deepEqual(errors,[])
   console.log('PASS: authenticated API, registration, session restoration, account-specific history and settings/favorites sync, two distinct users, real private race, and sign-out')
   if(process.env.REQUIRE_GROQ==='1')console.log('PASS: Groq response displayed in completed session')
