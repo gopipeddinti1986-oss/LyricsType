@@ -1,12 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import type pg from 'pg'
-import type { Identity } from './auth'
-import { transaction } from './db'
-import { ensureProfile } from './account'
-import { HttpError, string } from './validation'
-import { CURATED_SONGS } from '../src/data/curatedSongs'
-import { calculateRaceProgress, compareRacePlayers, isRaceInputAllowed, RACE_COUNTDOWN_MS, RACE_DURATION_MS, RACE_MAX_PLAYERS } from '../src/lib/raceRules'
-import type { RaceRoomView } from '../src/types/index'
+import type { Identity } from './auth.js'
+import { transaction } from './db.js'
+import { ensureProfile } from './account.js'
+import { HttpError, string } from './validation.js'
+import { CURATED_SONGS } from '../src/data/curatedSongs.js'
+import { calculateRaceProgress, compareRacePlayers, isRaceInputAllowed, RACE_COUNTDOWN_MS, RACE_DURATION_MS, RACE_MAX_PLAYERS } from '../src/lib/raceRules.js'
+import type { RaceRoomView } from '../src/types/index.js'
 
 const codePattern = /^[A-Z2-9]{8}$/
 function normalizeCode(code:unknown) {

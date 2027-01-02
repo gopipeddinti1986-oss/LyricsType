@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose'
-import { HttpError } from './validation'
+import { HttpError } from './validation.js'
 export interface Identity { id: string; name: string; email: string }
 let jwks: ReturnType<typeof createRemoteJWKSet> | undefined
 export async function requireIdentity(request: Request): Promise<Identity> {

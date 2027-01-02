@@ -1,8 +1,8 @@
 import type pg from 'pg'
-import type { Identity } from './auth'
-import { database, transaction } from './db'
-import { HttpError, object, preferencePatch, session, string } from './validation'
-import type { TypingSessionRecord } from '../src/types/index'
+import type { Identity } from './auth.js'
+import { database, transaction } from './db.js'
+import { HttpError, object, preferencePatch, session, string } from './validation.js'
+import type { TypingSessionRecord } from '../src/types/index.js'
 export async function ensureProfile(client: Pick<pg.PoolClient,'query'>,user:Identity) {
   await client.query('INSERT INTO lyrictype.profiles(user_id,username) VALUES($1,$2) ON CONFLICT DO NOTHING',[user.id,user.name])
 }

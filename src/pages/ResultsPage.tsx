@@ -1,9 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom'
 import {
   Trophy,
   RotateCcw,
-  Sparkles,
   Zap,
   Target,
   AlertCircle,
@@ -33,19 +32,12 @@ export const ResultsPage: React.FC = () => {
   const location = useLocation()
   const navigate = useNavigate()
 
-  // Retrieve session from location state or local storage
-  const [session, setSession] = useState<TypingSessionRecord | null>(() => {
-    if (location.state?.session?.userId===user?.id && location.state?.session?.id===sessionId) return location.state.session
-    const sessions = user?loadStoredSessions(user.id):[]
-    return sessions.find((s) => s.id === sessionId) || null
-  })
-
-  useEffect(()=>{
-    if(!session && user && sessionId) {
-      const found=loadStoredSessions(user.id).find(s=>s.id===sessionId)
-      if(found)setSession(found)
-    }
-  },[user?.id,user?.totalSessions,sessionId,session])
+  // Derive the current record from the route and account, never retain a stale
+  // result when navigating between session URLs.
+  const userId=user?.id
+  const sessionCount=user?.totalSessions
+  const session=useMemo<TypingSessionRecord|null>(()=>location.state?.session?.userId===userId && location.state?.session?.id===sessionId
+    ? location.state.session : (userId?loadStoredSessions(userId).find(s=>s.id===sessionId):undefined)??null,[location.state,userId,sessionId,sessionCount])
   const [coachAnalysis, setCoachAnalysis] = useState<AICoachAnalysis | null>(null)
   const [isLoadingCoach, setIsLoadingCoach] = useState(true)
   const [copied, setCopied] = useState(false)
@@ -64,17 +56,18 @@ export const ResultsPage: React.FC = () => {
 
   // Run AI Coach Analysis on results
   useEffect(() => {
+    let cancelled=false
     if (session) {
-      setIsLoadingCoach(true)
+      setCoachAnalysis(null);setIsLoadingCoach(true)
       analyzeTypingSession(session.metrics, session.songTitle, session.songArtist, session.id, session.userId)
         .then((res) => {
-          setCoachAnalysis(res)
-          setIsLoadingCoach(false)
+          if(!cancelled){setCoachAnalysis(res);setIsLoadingCoach(false)}
         })
         .catch(() => {
-          setIsLoadingCoach(false)
+          if(!cancelled)setIsLoadingCoach(false)
         })
     }
+    return()=>{cancelled=true}
   }, [session])
 
   if (!session) {

@@ -1,4 +1,4 @@
-import { graphemes } from './typingEngine'
+import { graphemes } from './typingEngine.js'
 
 export const RACE_COUNTDOWN_MS = 5000
 export const RACE_DURATION_MS = 10 * 60 * 1000

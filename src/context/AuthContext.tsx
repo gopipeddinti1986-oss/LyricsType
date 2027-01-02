@@ -1,5 +1,5 @@
 import React, { createContext,useContext,useEffect,useState,useRef,useCallback } from 'react'
-import { authClient, isCloudConfigured, setCloudIdentity, getCloudIdentity, cloudRequest } from '@/lib/neonAuth'
+import { authClient, setCloudIdentity, getCloudIdentity, cloudRequest } from '@/lib/neonAuth'
 import { syncCloudSessions } from '@/lib/cloudSessions'
 import type { UserProfile } from '@/types'
 import { CLOUD_DIRTY, loadStoredPreferences, loadStoredSessions, setStorageScope } from '@/lib/storage'
@@ -41,6 +41,7 @@ export const AuthProvider:React.FC<{children:React.ReactNode}>=({children})=>{
   const [syncStatus,setSyncStatus]=useState<SyncStatus>('guest')
   const userRef=useRef<UserProfile|null>(null)
   const generation=useRef(0)
+  const profileRevision=useRef(0)
   const guestMode=useCallback((name?:string)=>{
     generation.current++;setCloudIdentity(null);setStorageScope(null);setAccountCache(null)
     const guest=getGuest(name);userRef.current=guest;setUser(guest);setGuest(true);setSyncStatus('guest');setLoading(false)
@@ -49,12 +50,13 @@ export const AuthProvider:React.FC<{children:React.ReactNode}>=({children})=>{
     const current=userRef.current
     if(!current||current.id!==getCloudIdentity())return
     if(!navigator.onLine){setSyncStatus('offline');return}
-    const gen=generation.current
+    const gen=generation.current, revision=profileRevision.current
     setSyncStatus('syncing')
     try{
       const value=await syncCloudSessions(current.id)
       if(generation.current!==gen)return
-      const updated=stats({...current,username:value.profile.username,bio:value.profile.bio,createdAt:value.profile.createdAt})
+      const base=userRef.current??current
+      const updated=stats({...base,...(profileRevision.current===revision?{username:value.profile.username,bio:value.profile.bio,createdAt:value.profile.createdAt}:{})})
       userRef.current=updated;setUser(updated);setAccountCache(updated);setSyncStatus('synced')
     }catch {if(generation.current===gen)setSyncStatus(navigator.onLine?'error':'offline')}
   },[])
@@ -134,7 +136,7 @@ export const AuthProvider:React.FC<{children:React.ReactNode}>=({children})=>{
     if(!current)return
     const username=(updates.username??current.username).trim(),bio=(updates.bio??current.bio??'').trim()
     if(!username||username.length>60||bio.length>300)throw new Error('Enter a valid name and bio.')
-    if(!isGuest)await cloudRequest('profile',{username,bio},current.id)
+    if(!isGuest){await cloudRequest('profile',{username,bio},current.id);if(userRef.current?.id!==current.id)return;profileRevision.current++}
     const updated={...current,username,bio}
     userRef.current=updated;setUser(updated)
     if(isGuest)localStorage.setItem(GUEST_KEY,JSON.stringify(updated));else setAccountCache(updated)

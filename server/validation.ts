@@ -1,4 +1,4 @@
-import type { TypingSessionRecord, TypingMetrics, UserPreferences } from '../src/types/index'
+import type { TypingSessionRecord, TypingMetrics, UserPreferences } from '../src/types/index.js'
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message) }
 }
@@ -7,7 +7,7 @@ export function object(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>
 }
 export function string(value: unknown, max: number, min = 1): string {
-  if (typeof value !== 'string' || value.length < min || value.length > max) throw new HttpError(400, 'Invalid text value.')
+  if (typeof value !== 'string' || value.length < min || value.length > max || value.includes('\u0000')) throw new HttpError(400, 'Invalid text value.')
   return value
 }
 export function number(value: unknown, max: number, min = 0): number {
@@ -39,7 +39,8 @@ export function metrics(input: unknown): TypingMetrics {
   const accuracy = number(m.accuracy, 100)
   const expectedAccuracy = totalTypedChars ? correctChars / totalTypedChars * 100 : 100
   if (Math.abs(accuracy - expectedAccuracy) > 0.2) throw new HttpError(400, 'Inconsistent accuracy.')
-  const wpmHistory = m.wpmHistory === undefined ? undefined : Array.isArray(m.wpmHistory) && m.wpmHistory.length <= 3600 ? m.wpmHistory.map(v=>number(v,12000000)) : undefined
+  if (m.wpmHistory !== undefined && (!Array.isArray(m.wpmHistory) || m.wpmHistory.length > 3600)) throw new HttpError(400, 'Invalid speed samples.')
+  const wpmHistory = m.wpmHistory === undefined ? undefined : (m.wpmHistory as unknown[]).map(v=>number(v,12000000))
   return { grossWpm, netWpm, accuracy, totalTypedChars, correctChars, incorrectChars, errorsCount: number(m.errorsCount,1000000), elapsedSeconds, completionRate:number(m.completionRate,100), characterStats:charStats, wpmHistory }
 }
 export function session(input: unknown, userId: string): TypingSessionRecord {
@@ -62,7 +63,7 @@ export function preferencePatch(input: unknown): Partial<UserPreferences> {
   const booleans = ['distractionFree','showVirtualKeyboard','highlightCurrentWord','autoScroll']
   const result: Record<string,unknown> = {}
   for(const [k,v] of Object.entries(p)) {
-    if (Object.hasOwn(allowed,k) && (allowed[k as keyof typeof allowed] as string[]).includes(String(v))) result[k]=v
+    if (Object.hasOwn(allowed,k) && typeof v==='string' && (allowed[k as keyof typeof allowed] as string[]).includes(v)) result[k]=v
     else if(booleans.includes(k) && typeof v==='boolean')result[k]=v
     else if(k==='soundVolume')result[k]=number(v,1)
     else throw new HttpError(400,'Invalid preference.')

@@ -2,10 +2,7 @@ import React, { useState, useEffect } from 'react'
 import {
   BrainCircuit,
   Sparkles,
-  Zap,
-  Target,
   ArrowRight,
-  RotateCcw,
   Key,
   Flame,
   CheckCircle,
@@ -25,19 +22,23 @@ export const CoachPage: React.FC = () => {
   const [drillInput, setDrillInput] = useState('')
   const [drillComplete, setDrillComplete] = useState(false)
 
+  const userId=user?.id
+  const sessionCount=user?.totalSessions
   useEffect(() => {
-    const latest = user ? loadStoredSessions(user.id)[0] : undefined
+    let cancelled=false
+    const latest = userId ? loadStoredSessions(userId)[0] : undefined
     if (!latest) {setAnalysis(null);setLoading(false);return}
     setLoading(true)
+    setActiveDrillIndex(0);setDrillInput('');setDrillComplete(false)
     const {metrics:metricsToAnalyze,songTitle,songArtist}=latest
 
     analyzeTypingSession(metricsToAnalyze, songTitle, songArtist, latest.id, latest.userId)
       .then((res) => {
-        setAnalysis(res)
-        setLoading(false)
+        if(!cancelled){setAnalysis(res);setLoading(false)}
       })
-      .catch(() => setLoading(false))
-  }, [user?.id,user?.totalSessions,retry])
+      .catch(() => {if(!cancelled)setLoading(false)})
+    return()=>{cancelled=true}
+  }, [userId,sessionCount,retry])
 
   const currentDrill = analysis?.recommendedDrills[activeDrillIndex]
 

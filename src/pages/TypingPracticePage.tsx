@@ -1,12 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
-  Music,
   Edit3,
-  Sliders,
-  Sparkles,
   ArrowLeft,
-  Share2,
 } from 'lucide-react'
 import { CURATED_SONGS } from '@/data/curatedSongs'
 import { loadCustomSongs, saveStoredSession, saveCustomSong } from '@/lib/storage'
@@ -16,7 +12,7 @@ import { TypingEngineComponent } from '@/components/typing/TypingEngineComponent
 import { ManualLyricsEditor } from '@/components/lyrics/ManualLyricsEditor'
 import { saveCloudSession } from '@/lib/cloudSessions'
 import { useAuth } from '@/context/AuthContext'
-import type { Song, TypingMode, TypingMetrics, TypingSessionRecord, LyricSegment } from '@/types'
+import type { TypingMode, TypingMetrics, TypingSessionRecord, LyricSegment } from '@/types'
 
 export const TypingPracticePage: React.FC = () => {
   const { id } = useParams<{ id: string }>()

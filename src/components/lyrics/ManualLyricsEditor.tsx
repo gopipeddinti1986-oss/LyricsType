@@ -3,7 +3,6 @@ import {
   FileText,
   Clock,
   CheckCircle,
-  Play,
   RotateCcw,
   Sparkles,
   Languages,

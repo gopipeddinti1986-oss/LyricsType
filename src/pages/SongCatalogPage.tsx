@@ -5,10 +5,8 @@ import {
   Plus,
   Play,
   Music,
-  Filter,
   Film,
   Sparkles,
-  Check,
   AlertCircle,
   Heart,
 } from 'lucide-react'

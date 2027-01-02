@@ -10,7 +10,8 @@
     "lint": "oxlint",
     "test": "vitest run",
     "preview": "vite preview",
-    "test:smoke": "node scripts/smoke.mjs"
+    "test:smoke": "node scripts/smoke.mjs",
+    "test:server-runtime": "node scripts/server-runtime.mjs"
   },
   "dependencies": {
     "@neon/auth": "0.10.1",

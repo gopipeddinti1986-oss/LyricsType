@@ -1,13 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import {
-  User,
   Award,
-  Clock,
-  Zap,
-  Target,
   Edit2,
-  Check,
-  Music,
   LogOut,
   Sparkles,
 } from 'lucide-react'
@@ -23,7 +17,8 @@ export const ProfilePage: React.FC = () => {
   const [usernameInput, setUsernameInput] = useState(user?.username || '')
   const [bioInput, setBioInput] = useState(user?.bio || '')
 
-  useEffect(()=>{ if(user && !isEditing){setUsernameInput(user.username);setBioInput(user.bio||'')} },[user?.id,user?.username,isEditing])
+  const username=user?.username,bio=user?.bio
+  useEffect(()=>{ if(!isEditing){setUsernameInput(username||'');setBioInput(bio||'')} },[username,bio,isEditing])
   const bestWpm = sessions.length > 0 ? Math.max(...sessions.map((s) => s.metrics.netWpm)) : 0
   const avgWpm = sessions.length > 0 ? Math.round(sessions.reduce((a, b) => a + b.metrics.netWpm, 0) / sessions.length) : 0
 

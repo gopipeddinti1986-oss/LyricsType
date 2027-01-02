@@ -1,12 +1,10 @@
 import React, { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  LayoutDashboard,
   Zap,
   Target,
   Trophy,
   Clock,
-  Music,
   ArrowRight,
   TrendingUp,
   History,

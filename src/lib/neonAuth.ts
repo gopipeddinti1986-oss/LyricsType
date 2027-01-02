@@ -27,12 +27,13 @@ export async function cloudRequest<T>(action:string,body:Record<string,unknown>=
   for(let i=0;i<2;i++){
     const token=await getToken()
     if(identity!==expectedUserId)throw new CloudError(401,'Account changed.')
-    response=await fetch('/api/cloud',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,...body}),signal:AbortSignal.timeout(25000)})
+    response=await fetch('/api/cloud',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({...body,action}),signal:AbortSignal.timeout(25000)})
     if(response.status!==401||i===1)break
     cachedToken=null
   }
-  const data=await response!.json().catch(()=>({error:'Cloud response is unavailable.'}))
-  if(!response!.ok)throw new CloudError(response!.status,data.error||'Cloud request failed.')
+  const data=await response!.json().catch(()=>null)
+  if(!response!.ok)throw new CloudError(response!.status,data?.error||'Cloud request failed.')
   if(identity!==expectedUserId)throw new CloudError(401,'Account changed.')
+  if(!data || typeof data!=='object' || Array.isArray(data) || 'error' in data)throw new CloudError(502,'Cloud response is invalid.')
   return data as T
 }

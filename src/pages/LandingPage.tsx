@@ -8,7 +8,6 @@ import {
   Users,
   BrainCircuit,
   Headphones,
-  CheckCircle,
   ArrowRight,
 } from 'lucide-react'
 import { CURATED_SONGS } from '@/data/curatedSongs'

@@ -11,7 +11,7 @@ vi.mock('../../server/db',()=>({
     catch(e){await state.db.exec('ROLLBACK');throw e}
   },
 }))
-import { syncAccount } from '../../server/account'
+import { syncAccount, editProfile } from '../../server/account'
 import { raceAction } from '../../server/races'
 import { getCoach } from '../../server/coach'
 import type { RaceRoomView } from '../types'
@@ -57,6 +57,26 @@ describe('real Postgres SQL account, race and coach integration',()=>{
     expect(finish.players.map(p=>p.id)).toEqual([a.id,b.id])
     expect(finish.players.every(p=>p.finishedAt&&p.progress===100)).toBe(true)
   })
+  it('persists profile edits and removes a favorite without modifying other accounts',async()=>{
+    await editProfile(a,{username:'Updated QA',bio:'A test profile'})
+    const updated=await syncAccount(a,{favorites:[{songId:'morning-flow',active:false}]})
+    expect(updated.profile.username).toBe('Updated QA')
+    expect(updated.profile.bio).toBe('A test profile')
+    expect(updated.favorites).toEqual([])
+    expect((await syncAccount(b,{})).profile.username).toBe(b.name)
+    await expect(editProfile(a,{username:'   ',bio:''})).rejects.toMatchObject({status:400})
+  })
+  it('denies ninth player, closes a room when its waiting host leaves, and rejects expired rooms',async()=>{
+    const room=await raceAction(a,'raceCreate',{songId:'morning-flow'}) as RaceRoomView
+    for(let i=0;i<7;i++)await raceAction({id:'capacity-'+i,name:'Capacity '+i,email:'race@example.com'},'raceJoin',{code:room.code})
+    await expect(raceAction(c,'raceJoin',{code:room.code})).rejects.toMatchObject({status:409})
+    await raceAction(a,'raceLeave',{code:room.code})
+    expect((await raceAction({id:'capacity-0',name:'Capacity 0',email:'race@example.com'},'raceState',{code:room.code}) as RaceRoomView).status).toBe('cancelled')
+    await expect(raceAction(c,'raceJoin',{code:room.code})).rejects.toMatchObject({status:409})
+    const expired=await raceAction(b,'raceCreate',{songId:'morning-flow'}) as RaceRoomView
+    await state.db.query("UPDATE lyrictype.race_rooms SET created_at=now()-interval '31 minutes' WHERE code=$1",[expired.code])
+    await expect(raceAction(c,'raceJoin',{code:expired.code})).rejects.toMatchObject({status:409})
+  })
   it('only calls the model for an owned saved session, validates and reuses a cached response',async()=>{
     const providerResult={summary:'Steady practice.',overallGrade:'B',weakKeys:['a'],strengths:['Accuracy'],rhythmConsistency:'Timing varied.',recommendedDrills:[{title:'Key practice',description:'Practice slow words.',sampleText:'calm pace'}],actionableTips:['Practice slowly.']}
     const provider=vi.fn(async()=>Response.json({choices:[{message:{content:JSON.stringify(providerResult)}}]}))
@@ -66,6 +86,17 @@ describe('real Postgres SQL account, race and coach integration',()=>{
       expect(provider).not.toHaveBeenCalled()
       expect(await getCoach(a,{sessionId:record.id})).toEqual({...providerResult,source:'groq'})
       expect(await getCoach(a,{sessionId:record.id})).toEqual({...providerResult,source:'groq'})
+      expect(provider).toHaveBeenCalledTimes(1)
+    }finally{vi.unstubAllGlobals();vi.unstubAllEnvs()}
+  })
+  it('returns a controlled provider failure and prevents duplicate immediate AI requests',async()=>{
+    const newRecord={...record,id:'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb'}
+    await syncAccount(a,{sessions:[newRecord]})
+    const provider=vi.fn(async()=>{throw new Error('simulated provider network failure')})
+    vi.stubGlobal('fetch',provider);vi.stubEnv('GROQ_API_KEY','test-only-placeholder')
+    try{
+      await expect(getCoach(a,{sessionId:newRecord.id})).rejects.toMatchObject({status:502})
+      await expect(getCoach(a,{sessionId:newRecord.id})).rejects.toMatchObject({status:429})
       expect(provider).toHaveBeenCalledTimes(1)
     }finally{vi.unstubAllGlobals();vi.unstubAllEnvs()}
   })

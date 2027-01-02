@@ -1,4 +1,4 @@
-import type { AICoachAnalysis } from '../types'
+import type { AICoachAnalysis } from '../types/index.js'
 
 const text = (value: unknown, max = 800): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= max

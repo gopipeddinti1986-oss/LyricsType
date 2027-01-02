@@ -11,6 +11,10 @@ describe('cloud API validation',()=>{
     expect(()=>metrics({...m,netWpm:100})).toThrow()
     expect(()=>preferencePatch({theme:'unrecognized'})).toThrow()
     expect(preferencePatch({theme:'light',soundVolume:.3})).toEqual({theme:'light',soundVolume:.3})
+    expect(()=>preferencePatch({theme:['light']})).toThrow()
+    expect(()=>preferencePatch({fontSize:['medium']})).toThrow()
+    expect(()=>metrics({...m,wpmHistory:'invalid'})).toThrow()
+    expect(()=>session({...record,songTitle:'bad\u0000text'},'account-a')).toThrow()
   })
 })
 describe('account cache and sync',()=>{

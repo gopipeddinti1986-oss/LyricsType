@@ -1,4 +1,4 @@
-import type { Song } from '@/types'
+import type { Song } from '../types/index.js'
 
 // Original practice passages with an original instrumental backing track.
 // The text is timed for practice, not a transcription of sung vocals.

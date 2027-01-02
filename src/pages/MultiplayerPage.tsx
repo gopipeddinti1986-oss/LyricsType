@@ -1,4 +1,4 @@
-import { useEffect,useRef,useState } from 'react'
+import { useCallback,useEffect,useRef,useState } from 'react'
 import { Users, ArrowRight, Lock, Copy, Trophy, LogOut, Timer, Zap } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
@@ -20,7 +20,7 @@ export function MultiplayerPage(){
   const [entered,setEntered]=useState('')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
-  const [now,setNow]=useState(Date.now())
+  const [now,setNow]=useState(()=>Date.now())
   const [copied,setCopied]=useState(false)
   const [lastUpdate,setLastUpdate]=useState(0)
   const roomRef=useRef<RaceRoomView|null>(null)
@@ -30,12 +30,14 @@ export function MultiplayerPage(){
   const inputRef=useRef<HTMLTextAreaElement|null>(null)
   const mounted=useRef(true)
   const clockOffset=useRef(0)
-  function accept(view:RaceRoomView,restore=false){
+  const [displayOffset,setDisplayOffset]=useState(0)
+  const actionVersion=useRef(0)
+  const accept=useCallback((view:RaceRoomView,restore=false)=>{
     if(!mounted.current)return
-    roomRef.current=view;setRoom(view);clockOffset.current=view.serverTime-Date.now();setLastUpdate(Date.now());setError('')
+    roomRef.current=view;setRoom(view);clockOffset.current=view.serverTime-Date.now();setDisplayOffset(clockOffset.current);setLastUpdate(Date.now());setError('')
     if(restore){enteredRef.current=view.myInput;setEntered(view.myInput)}
     if(owner)sessionStorage.setItem('lyrictype_room:'+owner,view.code)
-  }
+  },[owner])
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
   useEffect(()=>{
     if(!owner||isGuest||!isCloudConfigured)return
@@ -44,7 +46,7 @@ export function MultiplayerPage(){
       busyRef.current=true;setBusy(true)
       void cloudRequest<RaceRoomView>('raceState',{code:saved},owner).then(v=>accept(v,true)).catch(()=>sessionStorage.removeItem('lyrictype_room:'+owner)).finally(()=>{busyRef.current=false;if(mounted.current)setBusy(false)})
     }
-  },[owner,isGuest])
+  },[owner,isGuest,accept])
   useEffect(()=>{
     if(!owner||isGuest||!room)return
     if(room.status==='finished'||room.status==='cancelled')return
@@ -53,13 +55,14 @@ export function MultiplayerPage(){
       const current=roomRef.current
       if(disposed||!current||pollRef.current||busyRef.current||!navigator.onLine)return
       pollRef.current=true
+      const version=actionVersion.current
       try{
         const me=current.players.find(p=>p.id===owner)
         const active=current.startsAt!==null&&Date.now()+clockOffset.current>current.startsAt&&!me?.finishedAt
         const action=active?'raceProgress':'raceState'
         const value=await cloudRequest<RaceRoomView>(action,{code:current.code,...(active?{entered:enteredRef.current}:{})},owner)
-        if(!disposed&&roomRef.current?.code===current.code)accept(value)
-      }catch(e){if(!disposed)setError(e instanceof Error?e.message:'Connection lost. Retrying…')}
+        if(!disposed&&version===actionVersion.current&&roomRef.current?.code===current.code)accept(value)
+      }catch(e){if(!disposed&&version===actionVersion.current)setError(e instanceof Error?e.message:'Connection lost. Retrying…')}
       finally{pollRef.current=false}
     }
     const timer=window.setInterval(poll,1200)
@@ -72,7 +75,7 @@ export function MultiplayerPage(){
   },[room?.code,room?.status])
   const action=async(name:string,args:Record<string,unknown>,restore=false)=>{
     if(!owner||busyRef.current)return
-    busyRef.current=true;setBusy(true);setError('')
+    actionVersion.current++;busyRef.current=true;setBusy(true);setError('')
     try{
       const result=await cloudRequest<RaceRoomView|{left:true}>(name,args,owner)
       if('left'in result){roomRef.current=null;setRoom(null);setEntered('');enteredRef.current='';sessionStorage.removeItem('lyrictype_room:'+owner)}
@@ -81,7 +84,7 @@ export function MultiplayerPage(){
     finally{busyRef.current=false;setBusy(false)}
   }
   const leave=()=>room&&void action('raceLeave',{code:room.code})
-  const clientTime=now+clockOffset.current
+  const clientTime=now+displayOffset
   const countdown=room?.startsAt?Math.max(0,Math.ceil((room.startsAt-clientTime)/1000)):0
   const me=room?.players.find(p=>p.id===owner)
   const racing=room&&room.startsAt!==null&&countdown===0&&(room.status==='racing'||room.status==='countdown')&&!me?.finishedAt
@@ -99,7 +102,7 @@ export function MultiplayerPage(){
         <form className={panel+' flex flex-col gap-4'} onSubmit={e=>{e.preventDefault();void action('raceJoin',{code:joinCode.trim().toUpperCase()},true)}}><div><h2 className="text-xl font-bold">Join a race</h2><p className="text-sm text-[var(--text-muted)] mt-1">Enter the code your friend shares with you.</p></div><label htmlFor="room-code" className="text-xs font-semibold">Room code</label><input id="room-code" value={joinCode} onChange={e=>setJoinCode(e.target.value.toUpperCase())} maxLength={8} minLength={8} required placeholder="8-character code" className="rounded-xl border border-[var(--border)] bg-[var(--bg-main)] p-3 tracking-widest font-mono"/><button className={button} disabled={busy||joinCode.length!==8}>Join room</button></form>
       </div>:<>
         <div className={panel+' flex flex-wrap items-center justify-between gap-4'}>
-          <div><p className="text-xs uppercase tracking-widest text-[var(--text-muted)]">Private room</p><div className="mt-1 flex items-center gap-3"><span className="font-mono text-3xl font-bold text-[var(--accent)]">{room.code}</span><button className={secondary+' !p-2'} title="Copy room code" aria-label="Copy room code" onClick={async()=>{await navigator.clipboard.writeText(room.code);setCopied(true);setTimeout(()=>setCopied(false),2000)}}>{copied?'Copied!':<Copy className="h-4 w-4"/>}</button></div><p className="mt-1 text-sm">{room.title} · {room.players.filter(p=>!p.left).length}/8 players</p></div>
+          <div><p className="text-xs uppercase tracking-widest text-[var(--text-muted)]">Private room</p><div className="mt-1 flex items-center gap-3"><span className="font-mono text-3xl font-bold text-[var(--accent)]">{room.code}</span><button className={secondary+' !p-2'} title="Copy room code" aria-label="Copy room code" onClick={async()=>{try{await navigator.clipboard.writeText(room.code);setCopied(true);setTimeout(()=>setCopied(false),2000)}catch{setError('Could not copy. Select the room code and copy it manually.')}}}>{copied?'Copied!':<Copy className="h-4 w-4"/>}</button></div><p className="mt-1 text-sm">{room.title} · {room.players.filter(p=>!p.left).length}/8 players</p></div>
           <div className="flex gap-2 flex-wrap items-center"><span className="rounded-full border border-[var(--border)] px-3 py-2 text-xs text-[var(--text-muted)]">{room.status==='waiting'?'Waiting for players':room.status==='finished'?'Race finished':room.status==='cancelled'?'Room closed':countdown>0?'Race starting':'Live race'} · {connected?'Connected':'Reconnecting'}</span><button onClick={leave} disabled={busy} className={secondary}><LogOut className="inline h-4 w-4"/> Leave</button></div>
         </div>
         {room.status==='waiting'&&<div className={panel}><h2 className="font-bold text-lg">Invite your friends</h2><p className="text-sm text-[var(--text-muted)] mt-2">{room.hostId===owner?'Start once at least two players have joined.':'The host will start when everyone is ready.'}</p>{room.hostId===owner&&<button className={button+' mt-4'} disabled={busy||room.players.filter(p=>!p.left).length<2} onClick={()=>void action('raceStart',{code:room.code})}>Start race</button>}</div>}

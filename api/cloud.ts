@@ -1,15 +1,16 @@
-import { requireIdentity } from '../server/auth'
-import { syncAccount, editProfile } from '../server/account'
-import { getCoach } from '../server/coach'
-import { raceAction } from '../server/races'
-import { database } from '../server/db'
-import { HttpError, object } from '../server/validation'
+import { requireIdentity } from '../server/auth.js'
+import { syncAccount, editProfile } from '../server/account.js'
+import { getCoach } from '../server/coach.js'
+import { raceAction } from '../server/races.js'
+import { database } from '../server/db.js'
+import { HttpError, object } from '../server/validation.js'
 function json(data:unknown,status=200) {
   return Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
 }
 export async function GET() {
   try {
-    await database().query('SELECT 1')
+    await database().query('SELECT 1 FROM lyrictype.profiles LIMIT 0')
+    await database().query('SELECT 1 FROM lyrictype.sessions, lyrictype.favorites, lyrictype.race_rooms, lyrictype.race_players, lyrictype.coach_results, lyrictype.coach_attempts LIMIT 0')
     return json({status:'ok',database:true,auth:Boolean(process.env.NEON_AUTH_BASE_URL&&process.env.NEON_AUTH_JWKS_URL),groq:Boolean(process.env.GROQ_API_KEY)})
   } catch {return json({status:'unavailable'},503)}
 }

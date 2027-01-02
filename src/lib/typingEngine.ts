@@ -1,5 +1,5 @@
-import type { LyricSegment, TypingMode } from '@/types'
-import { calculateTypingMetrics } from './wpmCalculator'
+import type { LyricSegment, TypingMode } from '../types/index.js'
+import { calculateTypingMetrics } from './wpmCalculator.js'
 
 export function graphemes(value: string): string[] {
   return Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value.normalize('NFC')), item => item.segment)

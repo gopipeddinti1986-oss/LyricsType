@@ -1,4 +1,4 @@
-import type { TypingMetrics } from '@/types'
+import type { TypingMetrics } from '../types/index.js'
 
 /**
  * Standard Typing Calculation Engine

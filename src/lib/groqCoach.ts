@@ -13,7 +13,7 @@ export async function analyzeTypingSession(
 
   // Compute character weakness from actual typed character statistics
   const weakKeysList = Object.entries(metrics.characterStats || {})
-    .filter(([_, stats]) => stats.incorrect > 0)
+    .filter(([, stats]) => stats.incorrect > 0)
     .sort((a, b) => b[1].incorrect - a[1].incorrect)
     .map(([char]) => char)
     .slice(0, 5)
@@ -55,13 +55,13 @@ function generateHeuristicAnalysis(
 
   const summary = isHighAccuracy
     ? `Impressive precision on "${songTitle}"! You sustained ${metrics.accuracy}% accuracy while maintaining a net cadence of ${metrics.netWpm} WPM.`
-    : `Good effort on "${songTitle}". Your rhythm showed bursts of speed (${metrics.grossWpm} Gross WPM), but unforced errors lowered your net output to ${metrics.netWpm} WPM.`
+    : `Good effort on "${songTitle}". Your measured typing speed was (${metrics.grossWpm} Gross WPM), but unforced errors lowered your net output to ${metrics.netWpm} WPM.`
 
   const strengths = []
-  if (metrics.accuracy >= 92) strengths.push('High keystroke accuracy and clean finger placement')
-  if (metrics.grossWpm > 50) strengths.push('Fluid burst typing during fast lyrical bridges')
-  if (metrics.completionRate >= 90) strengths.push('Strong stamina throughout the track')
-  if (strengths.length === 0) strengths.push('Steadily developing musical rhythm recognition')
+  if (metrics.accuracy >= 92) strengths.push('High measured keystroke accuracy')
+  if (metrics.grossWpm > 50) strengths.push('High measured gross typing speed')
+  if (metrics.completionRate >= 90) strengths.push('High passage completion')
+  if (strengths.length === 0) strengths.push('Completed a measured typing attempt')
 
   const recommendedDrills = []
 

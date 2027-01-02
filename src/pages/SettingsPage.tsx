@@ -3,11 +3,7 @@ import {
   Palette,
   Volume2,
   Type,
-  Eye,
-  Sliders,
   Check,
-  Play,
-  RotateCcw,
 } from 'lucide-react'
 import { useTheme } from '@/context/ThemeContext'
 import { useAudioSound } from '@/context/AudioSoundContext'

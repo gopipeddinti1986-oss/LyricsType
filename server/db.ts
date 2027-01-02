@@ -1,6 +1,6 @@
 import pg from 'pg'
 import { attachDatabasePool } from '@vercel/functions'
-import { HttpError } from './validation'
+import { HttpError } from './validation.js'
 let pool: pg.Pool | undefined
 export function database() {
   if (!process.env.DATABASE_URL) throw new HttpError(503,'Cloud database is unavailable.')

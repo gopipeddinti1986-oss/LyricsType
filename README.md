@@ -9,6 +9,7 @@ npm ci
 npm run dev
 npm run typecheck
 npm test
+npm run test:server-runtime
 npm run build
 ```
 
@@ -47,11 +48,14 @@ With the default Neon email configuration, registration does not require email v
 ```sh
 npm run typecheck
 npm test
+npm run test:server-runtime
 npm run build
 # In a separate terminal, or a single shell with preview running in background:
 npm run preview -- --port 4173
 npm run test:smoke
 ```
+
+The native server runtime test compiles the Vercel handler to JavaScript and imports it in Node (without a Vite/Vitest resolver), then checks controlled HTTP 503 and 401 responses with no database configuration or authorization. The automated suite also validates real JWT signatures, account isolation, race access/capacity/expiry, and simulated Groq success/failure.
 
 The guest smoke test covers catalog filters, audio playback, a completed session, stats, local preferences, mobile layout and an already-cached offline visit. Set BASE_URL to an accessible deployment for browser testing.
 
