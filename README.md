@@ -1,21 +1,8 @@
-# LyricsType — Music-based typing practice
+# LyricsType
 
-Practice typing with synchronized text, original instrumental demos, and authorized YouTube video links. This is the React / Vite / TypeScript frontend for LyricsType.
+A responsive, music-based typing practice app with a cloud-connected account dashboard, private multiplayer racing and an optional Groq coach. The original instrumental and original practice passages support English, Telugu, Hindi, Tamil and Spanish.
 
-## Current release scope
-
-- Guest practice: original instrumental demos with English, Telugu, Hindi, Tamil and Spanish text.
-- Catalog: search, language/difficulty/genre filters, favorites, recent practice, user-provided YouTube link and practice text/LRC.
-- Typing: normal, rhythm, challenge and practice modes; Unicode grapheme comparison, live WPM, accuracy, errors, corrections and progression.
-- Lyrics Studio: timestamp alignment, LRC and text parsing, local editing.
-- Results: measured WPM samples, session history, per-character errors, coaching fallback and locally stored preferences.
-- Theme: Deep Purple and Lavender Light, plus alternate palettes.
-- Cloud authentication and session persistence code requires an active, configured Supabase database and verified policies. Live multiplayer remains gated until actual backend race services are implemented and tested. No fake opponents or leaderboard values.
-- Groq requests use the Supabase Edge Function; a browser-accessible Groq secret is prohibited. Local coaching remains usable without the cloud.
-
-Only submit media and lyrics/text you have permission to use. The bundled demo music is an original instrumental; timed original practice passages are not sung lyric transcriptions. There is no automatic scraping or redistribution of external lyrics.
-
-## Development
+## Getting started
 
 ```sh
 npm ci
@@ -25,26 +12,51 @@ npm test
 npm run build
 ```
 
-Browser smoke test:
+Guest practice remains usable without any secrets or external services. For local cloud development, run Vercel's local API environment and configure a **development** Neon branch. The Vite dev server alone serves only the frontend.
+
+## Architecture
+
+- React/Vite/TypeScript; original audio and practice passages, four solo typing modes, Unicode-aware metrics, local keyboard sounds, custom authorized YouTube tracks/LRC, themes, history and favorites.
+- Neon Managed Better Auth provides email/password login, persistent sessions and email-code password recovery. Existing Supabase identities cannot be transferred from the paused project; users register in the new provider.
+- A same-origin Vercel Node.js API verifies signed Neon JWTs against the branch-specific JWKS, issuer and audience. Database queries are parameterized and account-scoped. The runtime role has read/write permissions only on the dedicated app schema, not the managed auth schema.
+- Account sessions, preferences, profile and favorites synchronize through the API. Guest history is kept separate. Offline account changes retry on reconnect. Custom practice tracks/lyrics stay on the device.
+- Private multiplayer rooms support up to eight real players, a server-defined countdown, shared original practice passage, server-calculated standings and completion times. Updates are polled about every 1.2 seconds while a room is open (not WebSocket push). This is a casual race, not a tamper-proof competition.
+- The Groq API is called from the server for an authenticated account's saved session. Results are validated and cached. There is a per-account and global rate limit; if Groq is unavailable, the app labels its local coaching fallback honestly.
+
+## Configuration
+
+Provision a dedicated Neon project, enable Managed Better Auth, register the site's origin as a trusted domain, and run `database/neon.sql` followed by `database/002_coach_rate_limits.sql` on development and production using the database owner. Provision a restricted read/write runtime role on the `lyrictype` schema.
+
+Configure the following Vercel environment variables for the intended environment:
+
+| Variable | Visibility |
+|---|---|
+| VITE_NEON_AUTH_URL | Public Auth URL |
+| NEON_AUTH_BASE_URL | Server Auth URL |
+| NEON_AUTH_JWKS_URL | Server JWKS URL |
+| DATABASE_URL | Server-only pooled database connection string |
+| GROQ_API_KEY | Sensitive server-only secret |
+| GROQ_MODEL | Optional server model override |
+
+Keep secrets out of Vite-prefixed variables, Git and logs. Use separate development credentials and Auth branch. The old Supabase folder is retained as historical documentation only; it is not used at runtime.
+
+With the default Neon email configuration, registration does not require email verification. For wider public traffic, configure a production SMTP sender and verification requirements (with corresponding verification UI) and monitor hosting and provider quotas. Do not assume password-reset delivery works without verifying an actual mailbox.
+
+## Tests
 
 ```sh
-npx playwright install chromium
+npm run typecheck
+npm test
+npm run build
+# In a separate terminal, or a single shell with preview running in background:
 npm run preview -- --port 4173
 npm run test:smoke
 ```
 
-Set `BASE_URL` to test another accessible guest deployment.
+The guest smoke test covers catalog filters, audio playback, a completed session, stats, local preferences, mobile layout and an already-cached offline visit. Set BASE_URL to an accessible deployment for browser testing.
 
-## Cloud configuration
+For cloud acceptance testing, run `BASE_URL=https://your-deployment.example REQUIRE_GROQ=1 node scripts/cloud-smoke.mjs`. This creates two explicitly named disposable test accounts, signs in on another browser context, and completes a real race. Do not run it against an occupied production database without permission to create test accounts.
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (publishable or legacy anon key) in Vercel only once the LyricsType database is active and its schema/RLS have been audited. Do not use a service-role, secret, or Groq key in the Vite client. Configure `GROQ_API_KEY` directly in the Supabase Edge Function secret manager and deploy `supabase/functions/groq-coach`. Configure auth callback and password recovery URLs for the intended deployment.
+## Offline, music and privacy
 
-The existing Supabase project was paused at this audit, and restoration was blocked by the active free-project quota. Do not pause or modify unrelated projects without explicit approval. The SQL migration in the repository is an existing baseline, not evidence that the production schema is initialized or secure.
-
-## Release gate
-
-Guest preview may be deployed independently. Full release requires live signup, confirmation and password reset, private account data, session sync, secure RLS, genuine multiplayer room/race flows, server-side validation, Groq function verification, and successful browser tests against the intended production environment.
-
-## Offline use
-
-After the first successful online visit, the service worker caches the application shell, route bundles, and original demo audio. Local practice, settings, history, and coaching do not require a cloud database. YouTube playback still requires internet access. Browser storage is device-local, can be cleared by the browser, and is not a substitute for cloud backup.
+After the first successful online visit, the service worker caches the application shell, route bundles and original backing track. Guest practice and the local coach do not require cloud services; online authentication, multiplayer, history sync, Groq and YouTube playback do. Browser data may be cleared by the device and should not be treated as a backup. Custom media or text must be supplied or authorized by the user; no automatic commercial lyric scraping is provided.

@@ -133,3 +133,17 @@ export interface AICoachAnalysis {
   }[]
   actionableTips: string[]
 }
+
+export interface RaceRoomView {
+  code: string
+  hostId: string
+  songId: string
+  title: string
+  target: string
+  status: 'waiting' | 'countdown' | 'racing' | 'finished' | 'cancelled'
+  startsAt: number | null
+  endsAt: number | null
+  serverTime: number
+  myInput: string
+  players: Array<{id:string;username:string;progress:number;accuracy:number;wpm:number;finishedAt:string|null;left:boolean}>
+}

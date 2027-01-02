@@ -15,6 +15,7 @@ import {
 import { useTheme } from '@/context/ThemeContext'
 import { useAudioSound } from '@/context/AudioSoundContext'
 import { useAuth } from '@/context/AuthContext'
+import { isCloudConfigured } from '@/lib/neonAuth'
 import type { AppTheme } from '@/types'
 
 export const Navbar: React.FC = () => {
@@ -27,7 +28,7 @@ export const Navbar: React.FC = () => {
   const navLinks = [
     { to: '/songs', label: 'Songs', icon: Music },
     { to: '/practice', label: 'Practice', icon: Keyboard },
-    { to: '/multiplayer', label: 'Multiplayer', icon: Users, badge: 'Soon' },
+    { to: '/multiplayer', label: 'Multiplayer', icon: Users, badge: isCloudConfigured ? undefined : 'Offline' },
     { to: '/coach', label: 'Coach', icon: BrainCircuit },
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   ]

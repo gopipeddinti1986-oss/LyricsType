@@ -1,11 +1,14 @@
 import type { TypingMetrics, AICoachAnalysis } from '@/types'
-import { isSupabaseConfigured, supabase } from '@/lib/supabase'
+import { cloudRequest, getCloudIdentity } from '@/lib/neonAuth'
+import { syncCloudSessions } from '@/lib/cloudSessions'
 import { validateCoachAnalysis } from './coachValidation'
 
 export async function analyzeTypingSession(
   metrics: TypingMetrics,
   songTitle: string,
-  songArtist: string
+  songArtist: string,
+  sessionId?: string,
+  userId?: string
 ): Promise<AICoachAnalysis> {
 
   // Compute character weakness from actual typed character statistics
@@ -23,17 +26,17 @@ export async function analyzeTypingSession(
   else if (metrics.netWpm >= 30) grade = 'C'
   else grade = 'D'
 
-  // 1. Try secure Supabase Edge Function first (keys stay secure on server)
-  if (isSupabaseConfigured && supabase) {
-    try {
-      const { data, error } = await supabase.functions.invoke('groq-coach', {
-        body: { metrics, songTitle, songArtist },
-      })
-      const validated = !error && validateCoachAnalysis(data)
-      if (validated) return { ...validated, source: 'groq' }
-    } catch {
-      // Fall through to direct or heuristic
-    }
+  // Groq is accessed only by an authenticated server-side endpoint. The
+  // local fallback is always labeled separately and never sent to the provider.
+  if(sessionId && userId && userId===getCloudIdentity() && navigator.onLine){
+    try{
+      await syncCloudSessions(userId)
+      // A previous sync may have started before the just-completed session was saved.
+      await syncCloudSessions(userId)
+      const data=await cloudRequest<unknown>('coach',{sessionId},userId)
+      const validated=validateCoachAnalysis(data)
+      if(validated)return {...validated,source:'groq'}
+    }catch{}
   }
 
   // 3. Fallback intelligent heuristic coach analysis based on true typing statistics

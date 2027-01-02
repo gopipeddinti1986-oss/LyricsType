@@ -22,22 +22,30 @@ import {
   YAxis,
   Tooltip,
 } from 'recharts'
+import { useAuth } from '@/context/AuthContext'
 import { loadStoredSessions } from '@/lib/storage'
 import { analyzeTypingSession } from '@/lib/groqCoach'
 import type { TypingSessionRecord, AICoachAnalysis } from '@/types'
 
 export const ResultsPage: React.FC = () => {
+  const {user}=useAuth()
   const { sessionId } = useParams<{ sessionId: string }>()
   const location = useLocation()
   const navigate = useNavigate()
 
   // Retrieve session from location state or local storage
   const [session, setSession] = useState<TypingSessionRecord | null>(() => {
-    if (location.state?.session) return location.state.session
-    const sessions = loadStoredSessions()
+    if (location.state?.session?.userId===user?.id && location.state?.session?.id===sessionId) return location.state.session
+    const sessions = user?loadStoredSessions(user.id):[]
     return sessions.find((s) => s.id === sessionId) || null
   })
 
+  useEffect(()=>{
+    if(!session && user && sessionId) {
+      const found=loadStoredSessions(user.id).find(s=>s.id===sessionId)
+      if(found)setSession(found)
+    }
+  },[user?.id,user?.totalSessions,sessionId,session])
   const [coachAnalysis, setCoachAnalysis] = useState<AICoachAnalysis | null>(null)
   const [isLoadingCoach, setIsLoadingCoach] = useState(true)
   const [copied, setCopied] = useState(false)
@@ -58,7 +66,7 @@ export const ResultsPage: React.FC = () => {
   useEffect(() => {
     if (session) {
       setIsLoadingCoach(true)
-      analyzeTypingSession(session.metrics, session.songTitle, session.songArtist)
+      analyzeTypingSession(session.metrics, session.songTitle, session.songArtist, session.id, session.userId)
         .then((res) => {
           setCoachAnalysis(res)
           setIsLoadingCoach(false)

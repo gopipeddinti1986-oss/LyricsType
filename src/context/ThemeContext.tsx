@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import type { AppTheme, UserPreferences } from '@/types'
-import { loadStoredPreferences, saveStoredPreferences } from '@/lib/storage'
+import { loadStoredPreferences, saveStoredPreferences, STORAGE_CHANGED } from '@/lib/storage'
 
 interface ThemeContextType {
   theme: AppTheme
@@ -15,6 +15,11 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [preferences, setPreferences] = useState<UserPreferences>(() => loadStoredPreferences())
+  useEffect(()=>{
+    const reload=()=>setPreferences(loadStoredPreferences())
+    window.addEventListener(STORAGE_CHANGED,reload)
+    return()=>window.removeEventListener(STORAGE_CHANGED,reload)
+  },[])
 
   useEffect(() => {
     // Apply theme attribute to html document
@@ -28,27 +33,21 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [preferences.theme, preferences.fontSize, preferences.distractionFree])
 
   const setTheme = (theme: AppTheme) => {
-    setPreferences((prev) => {
-      const updated = { ...prev, theme }
-      saveStoredPreferences({...loadStoredPreferences(),theme:updated.theme,fontSize:updated.fontSize,distractionFree:updated.distractionFree})
-      return updated
-    })
+    const updated={...loadStoredPreferences(),theme}
+    saveStoredPreferences(updated)
+    setPreferences(updated)
   }
 
   const setFontSize = (fontSize: UserPreferences['fontSize']) => {
-    setPreferences((prev) => {
-      const updated = { ...prev, fontSize }
-      saveStoredPreferences({...loadStoredPreferences(),theme:updated.theme,fontSize:updated.fontSize,distractionFree:updated.distractionFree})
-      return updated
-    })
+    const updated={...loadStoredPreferences(),fontSize}
+    saveStoredPreferences(updated)
+    setPreferences(updated)
   }
 
   const setDistractionFree = (distractionFree: boolean) => {
-    setPreferences((prev) => {
-      const updated = { ...prev, distractionFree }
-      saveStoredPreferences({...loadStoredPreferences(),theme:updated.theme,fontSize:updated.fontSize,distractionFree:updated.distractionFree})
-      return updated
-    })
+    const updated={...loadStoredPreferences(),distractionFree}
+    saveStoredPreferences(updated)
+    setPreferences(updated)
   }
 
   return (

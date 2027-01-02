@@ -21,11 +21,11 @@ import {
   Tooltip,
 } from 'recharts'
 import { loadStoredSessions } from '@/lib/storage'
-import { isSupabaseConfigured } from '@/lib/supabase'
+import { isCloudConfigured } from '@/lib/neonAuth'
 import { useAuth } from '@/context/AuthContext'
 
 export const DashboardPage: React.FC = () => {
-  const { user, isGuest } = useAuth()
+  const { user, isGuest, syncStatus, refreshSync } = useAuth()
   const sessions = useMemo(() => user ? loadStoredSessions(user.id) : [], [user])
 
   // Aggregate user analytics
@@ -98,7 +98,8 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {isGuest && isSupabaseConfigured && (
+        {!isGuest && <button onClick={()=>void refreshSync()} className="rounded-xl border border-[var(--border)] px-4 py-2 text-xs font-semibold" disabled={syncStatus==='syncing'}>{syncStatus==='synced'?'Cloud synced · Refresh':syncStatus==='syncing'?'Syncing…':syncStatus==='offline'?'Offline · Saved locally':'Sync unavailable · Retry'}</button>}
+        {isGuest && isCloudConfigured && (
           <Link
             to="/auth/login"
             className="rounded-xl border border-[var(--accent)] bg-[var(--accent-glow)] px-4 py-2 text-xs font-bold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-black transition-colors"

@@ -38,7 +38,7 @@ try {
   await page.reload()
   assert.equal(await page.locator('html').getAttribute('data-theme'),'light')
   await page.goto(base+'/multiplayer')
-  await page.getByText('Live races are not available yet').waitFor()
+  await page.getByRole('heading',{name:/Sign in to race your friends|Live racing requires the cloud/}).waitFor()
   await page.setViewportSize({width:390,height:844})
   await page.goto(base+'/play/morning-flow')
   await input.waitFor()

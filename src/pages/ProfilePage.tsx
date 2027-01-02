@@ -19,6 +19,7 @@ export const ProfilePage: React.FC = () => {
   const sessions = user ? loadStoredSessions(user.id) : []
 
   const [isEditing, setIsEditing] = useState(false)
+  const [error,setError]=useState('')
   const [usernameInput, setUsernameInput] = useState(user?.username || '')
   const [bioInput, setBioInput] = useState(user?.bio || '')
 
@@ -28,11 +29,8 @@ export const ProfilePage: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    await updateProfile({
-      username: usernameInput,
-      bio: bioInput,
-    })
-    setIsEditing(false)
+    setError('')
+    try{await updateProfile({username:usernameInput,bio:bioInput});setIsEditing(false)}catch(e){setError(e instanceof Error?e.message:'Profile update failed.')}
   }
 
   const badges = [
@@ -81,7 +79,7 @@ export const ProfilePage: React.FC = () => {
             </button>
 
             {!isGuest && <button
-              onClick={signOut}
+              onClick={()=>void signOut().catch(e=>setError(e.message))}
               className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs font-semibold text-red-400 hover:bg-red-500/20"
             >
               <LogOut className="h-4 w-4" />
@@ -90,6 +88,7 @@ export const ProfilePage: React.FC = () => {
           </div>
         </div>
 
+        {error && <p role="alert" className="mt-4 text-sm text-red-400">{error}</p>}
         {/* Edit Profile Form */}
         {isEditing && (
           <form onSubmit={handleSave} className="mt-6 border-t border-[var(--border)] pt-6 flex flex-col gap-4">
@@ -144,8 +143,8 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 text-center">
-          <div className="text-xs text-[var(--text-muted)] font-mono">COMMUNITY RANK</div>
-          <div className="mt-2 text-3xl font-extrabold font-mono text-purple-400">#42</div>
+          <div className="text-xs text-[var(--text-muted)] font-mono">PRACTICE TRACKS</div>
+          <div className="mt-2 text-3xl font-extrabold font-mono text-purple-400">{new Set(sessions.map(s=>s.songId)).size}</div>
         </div>
       </div>
 

@@ -17,9 +17,10 @@ import { analyzeTypingSession } from '@/lib/groqCoach'
 import type { AICoachAnalysis } from '@/types'
 
 export const CoachPage: React.FC = () => {
-  const {user}=useAuth()
+  const {user,isGuest}=useAuth()
   const [analysis, setAnalysis] = useState<AICoachAnalysis | null>(null)
   const [loading, setLoading] = useState(true)
+  const [retry,setRetry]=useState(0)
   const [activeDrillIndex, setActiveDrillIndex] = useState(0)
   const [drillInput, setDrillInput] = useState('')
   const [drillComplete, setDrillComplete] = useState(false)
@@ -30,13 +31,13 @@ export const CoachPage: React.FC = () => {
     setLoading(true)
     const {metrics:metricsToAnalyze,songTitle,songArtist}=latest
 
-    analyzeTypingSession(metricsToAnalyze, songTitle, songArtist)
+    analyzeTypingSession(metricsToAnalyze, songTitle, songArtist, latest.id, latest.userId)
       .then((res) => {
         setAnalysis(res)
         setLoading(false)
       })
       .catch(() => setLoading(false))
-  }, [user?.id])
+  }, [user?.id,user?.totalSessions,retry])
 
   const currentDrill = analysis?.recommendedDrills[activeDrillIndex]
 
@@ -73,6 +74,7 @@ export const CoachPage: React.FC = () => {
         </p>
       </div>
 
+      {!isGuest && analysis?.source==='local' && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] p-4 text-sm"><span>Local analysis is shown when Groq cannot be reached. Your practice data remains saved.</span><button disabled={loading} className="rounded-xl px-4 py-2 bg-[var(--accent)] text-black font-semibold disabled:opacity-50" onClick={()=>setRetry(v=>v+1)}>Retry Groq coach</button></div>}
       {loading ? (
         <div className="flex h-64 items-center justify-center rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] text-sm text-[var(--text-muted)] animate-pulse">
           Analyzing your latest session…

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Search,
@@ -13,7 +13,7 @@ import {
   Heart,
 } from 'lucide-react'
 import { CURATED_SONGS } from '@/data/curatedSongs'
-import { loadCustomSongs, saveCustomSong, loadFavorites, toggleFavorite, loadStoredSessions } from '@/lib/storage'
+import { loadCustomSongs, saveCustomSong, loadFavorites, toggleFavorite, loadStoredSessions, STORAGE_CHANGED } from '@/lib/storage'
 import { extractYouTubeVideoId, parsePlainTextLyrics, parseLrc } from '@/lib/lyricsParser'
 import type { Song } from '@/types'
 
@@ -24,8 +24,9 @@ export const SongCatalogPage: React.FC = () => {
   const [selectedDifficulty, setSelectedDifficulty] = useState('All')
   const [selectedGenre, setSelectedGenre] = useState('All')
   const [favorites,setFavorites] = useState(loadFavorites)
+  useEffect(()=>{const refresh=()=>setFavorites(loadFavorites());window.addEventListener(STORAGE_CHANGED,refresh);return()=>window.removeEventListener(STORAGE_CHANGED,refresh)},[])
   const [collection,setCollection] = useState<'all'|'favorites'|'recent'>('all')
-  const recent = useMemo(()=>new Set(loadStoredSessions().map(s=>s.songId)),[])
+  const recent = new Set(loadStoredSessions().map(s=>s.songId))
 
   // Custom song modal state
   const [showAddModal, setShowAddModal] = useState(false)
