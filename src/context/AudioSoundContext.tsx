@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useState } from 'react'
+import React, { createContext, useContext, useEffect, useState } from 'react'
 import type { KeyboardSound } from '@/types'
-import { loadStoredPreferences, saveStoredPreferences } from '@/lib/storage'
+import { loadStoredPreferences, saveStoredPreferences, STORAGE_CHANGED } from '@/lib/storage'
 import { soundSynth } from '@/lib/soundSynthesis'
 
 interface AudioSoundContextType {
@@ -16,21 +16,22 @@ const AudioSoundContext = createContext<AudioSoundContextType | undefined>(undef
 
 export const AudioSoundProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [preferences, setPreferences] = useState(() => loadStoredPreferences())
+  useEffect(()=>{
+    const reload=()=>setPreferences(loadStoredPreferences())
+    window.addEventListener(STORAGE_CHANGED,reload)
+    return()=>window.removeEventListener(STORAGE_CHANGED,reload)
+  },[])
 
   const setSoundEffect = (soundEffect: KeyboardSound) => {
-    setPreferences((prev) => {
-      const updated = { ...prev, soundEffect }
-      saveStoredPreferences(updated)
-      return updated
-    })
+    const updated={...loadStoredPreferences(),soundEffect}
+    saveStoredPreferences(updated)
+    setPreferences(updated)
   }
 
   const setSoundVolume = (soundVolume: number) => {
-    setPreferences((prev) => {
-      const updated = { ...prev, soundVolume }
-      saveStoredPreferences(updated)
-      return updated
-    })
+    const updated={...loadStoredPreferences(),soundVolume}
+    saveStoredPreferences(updated)
+    setPreferences(updated)
   }
 
   const playKeySound = (isError: boolean = false) => {

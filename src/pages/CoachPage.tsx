@@ -10,50 +10,34 @@ import {
   Flame,
   CheckCircle,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '@/context/AuthContext'
 import { loadStoredSessions } from '@/lib/storage'
 import { analyzeTypingSession } from '@/lib/groqCoach'
 import type { AICoachAnalysis } from '@/types'
 
 export const CoachPage: React.FC = () => {
+  const {user,isGuest}=useAuth()
   const [analysis, setAnalysis] = useState<AICoachAnalysis | null>(null)
   const [loading, setLoading] = useState(true)
+  const [retry,setRetry]=useState(0)
   const [activeDrillIndex, setActiveDrillIndex] = useState(0)
   const [drillInput, setDrillInput] = useState('')
   const [drillComplete, setDrillComplete] = useState(false)
 
   useEffect(() => {
-    const sessions = loadStoredSessions()
-    const latest = sessions[0]
+    const latest = user ? loadStoredSessions(user.id)[0] : undefined
+    if (!latest) {setAnalysis(null);setLoading(false);return}
+    setLoading(true)
+    const {metrics:metricsToAnalyze,songTitle,songArtist}=latest
 
-    const fallbackMetrics = {
-      grossWpm: 68,
-      netWpm: 62,
-      accuracy: 94.5,
-      correctChars: 310,
-      incorrectChars: 18,
-      totalTypedChars: 328,
-      errorsCount: 18,
-      elapsedSeconds: 60,
-      completionRate: 100,
-      characterStats: {
-        e: { correct: 45, incorrect: 1 },
-        t: { correct: 30, incorrect: 3 },
-        p: { correct: 12, incorrect: 4 },
-        b: { correct: 8, incorrect: 3 },
-      },
-    }
-
-    const metricsToAnalyze = latest ? latest.metrics : fallbackMetrics
-    const songTitle = latest ? latest.songTitle : 'Practice Melody'
-    const songArtist = latest ? latest.songArtist : 'Rhythm Coach'
-
-    analyzeTypingSession(metricsToAnalyze, songTitle, songArtist)
+    analyzeTypingSession(metricsToAnalyze, songTitle, songArtist, latest.id, latest.userId)
       .then((res) => {
         setAnalysis(res)
         setLoading(false)
       })
       .catch(() => setLoading(false))
-  }, [])
+  }, [user?.id,user?.totalSessions,retry])
 
   const currentDrill = analysis?.recommendedDrills[activeDrillIndex]
 
@@ -80,19 +64,20 @@ export const CoachPage: React.FC = () => {
       <div className="flex flex-col gap-2">
         <div className="inline-flex items-center gap-2 rounded-full bg-purple-500/15 px-4 py-1 text-xs font-semibold text-purple-400 border border-purple-500/30 w-fit">
           <BrainCircuit className="h-4 w-4" />
-          <span>Groq-Powered AI Typing Coach</span>
+          <span>Typing Coach{analysis ? (analysis.source === 'groq' ? ' • Groq AI' : ' • Local analysis') : ''}</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-[var(--text-main)]">
           Intelligent Keystroke Coach
         </h1>
         <p className="text-sm text-[var(--text-muted)]">
-          Neural evaluation of your typing habits, timing consistency, and custom finger dexterity exercises.
+          Review your measured typing accuracy, error patterns, and targeted practice exercises.
         </p>
       </div>
 
+      {!isGuest && analysis?.source==='local' && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] p-4 text-sm"><span>Local analysis is shown when Groq cannot be reached. Your practice data remains saved.</span><button disabled={loading} className="rounded-xl px-4 py-2 bg-[var(--accent)] text-black font-semibold disabled:opacity-50" onClick={()=>setRetry(v=>v+1)}>Retry Groq coach</button></div>}
       {loading ? (
         <div className="flex h-64 items-center justify-center rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] text-sm text-[var(--text-muted)] animate-pulse">
-          Consulting AI coach model and diagnosing typing patterns...
+          Analyzing your latest session…
         </div>
       ) : analysis ? (
         <div className="flex flex-col gap-8">
@@ -128,10 +113,11 @@ export const CoachPage: React.FC = () => {
               </h3>
             </div>
             <p className="text-xs text-[var(--text-muted)] mb-4">
-              Based on your session error logs, these keys show the highest hesitation and misstrike rates:
+              Based on your session error counts, these characters had the most mistakes.
             </p>
 
             <div className="flex flex-wrap gap-3">
+              {!analysis.weakKeys.length && <p className="text-sm text-[var(--text-muted)]">No mistyped characters in your latest session.</p>}
               {analysis.weakKeys.map((k) => (
                 <div
                   key={k}
@@ -215,7 +201,7 @@ export const CoachPage: React.FC = () => {
             </ul>
           </div>
         </div>
-      ) : null}
+      ) : <div className="rounded-3xl border border-[var(--border)] p-8"><h2 className="text-xl font-bold">Complete a practice session first</h2><p className="my-3 text-[var(--text-muted)]">Your coach uses actual practice results, not sample scores.</p><Link to="/songs" className="text-[var(--accent)] font-semibold">Choose a practice track</Link></div>}
     </div>
   )
 }

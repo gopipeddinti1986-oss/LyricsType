@@ -15,6 +15,7 @@ import {
 import { useTheme } from '@/context/ThemeContext'
 import { useAudioSound } from '@/context/AudioSoundContext'
 import { useAuth } from '@/context/AuthContext'
+import { isCloudConfigured } from '@/lib/neonAuth'
 import type { AppTheme } from '@/types'
 
 export const Navbar: React.FC = () => {
@@ -27,17 +28,17 @@ export const Navbar: React.FC = () => {
   const navLinks = [
     { to: '/songs', label: 'Songs', icon: Music },
     { to: '/practice', label: 'Practice', icon: Keyboard },
-    { to: '/multiplayer', label: 'Multiplayer', icon: Users, badge: 'Live' },
-    { to: '/coach', label: 'AI Coach', icon: BrainCircuit, badge: 'Groq' },
+    { to: '/multiplayer', label: 'Multiplayer', icon: Users, badge: isCloudConfigured ? undefined : 'Offline' },
+    { to: '/coach', label: 'Coach', icon: BrainCircuit },
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   ]
 
   const themes: { id: AppTheme; label: string; color: string }[] = [
-    { id: 'spotify', label: 'Spotify Emerald', color: '#1DB954' },
+    { id: 'spotify', label: 'Deep Purple', color: '#bda1ff' },
     { id: 'monkeytype', label: 'Monkeytype Amber', color: '#e2b714' },
     { id: 'cyberpunk', label: 'Cyberpunk Neon', color: '#00f0ff' },
     { id: 'synthwave', label: 'Synthwave Glow', color: '#f72585' },
-    { id: 'light', label: 'Solarized Light', color: '#0284c7' },
+    { id: 'light', label: 'Lavender Light', color: '#ad88f2' },
   ]
 
   const toggleSound = () => {
@@ -54,7 +55,7 @@ export const Navbar: React.FC = () => {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo */}
         <Link to="/" className="flex items-center gap-2.5 transition-transform hover:scale-105">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-[var(--accent)] to-emerald-400 text-black shadow-lg shadow-[var(--accent-glow)]">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-[var(--accent)] to-violet-400 text-black shadow-lg shadow-[var(--accent-glow)]">
             <Music className="h-5 w-5 stroke-[2.5]" />
           </div>
           <div className="flex flex-col">
@@ -162,11 +163,11 @@ export const Navbar: React.FC = () => {
 
           {/* User Profile / Guest Badge */}
           <Link
-            to={isGuest ? '/auth/login' : '/profile'}
+            to='/profile'
             className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] p-1.5 pr-3 transition-colors hover:border-[var(--accent)]"
           >
             <img
-              src={user?.avatarUrl || 'https://api.dicebear.com/7.x/bottts/svg?seed=Guest'}
+              src={user?.avatarUrl || '/favicon.svg'}
               alt="Avatar"
               className="h-6 w-6 rounded-full bg-[var(--bg-subtle)]"
             />
@@ -181,6 +182,7 @@ export const Navbar: React.FC = () => {
           </Link>
         </div>
       </div>
-    </header>
+    <nav aria-label="Mobile navigation" className="md:hidden flex gap-1 overflow-x-auto px-3 py-2 border-t border-[var(--border)]">{navLinks.map(({to,label,icon:Icon})=><Link key={to} to={to} className="flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs text-[var(--text-main)]"><Icon className="h-4 w-4"/>{label}</Link>)}</nav>
+</header>
   )
 }

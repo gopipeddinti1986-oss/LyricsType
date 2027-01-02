@@ -22,22 +22,30 @@ import {
   YAxis,
   Tooltip,
 } from 'recharts'
+import { useAuth } from '@/context/AuthContext'
 import { loadStoredSessions } from '@/lib/storage'
 import { analyzeTypingSession } from '@/lib/groqCoach'
 import type { TypingSessionRecord, AICoachAnalysis } from '@/types'
 
 export const ResultsPage: React.FC = () => {
+  const {user}=useAuth()
   const { sessionId } = useParams<{ sessionId: string }>()
   const location = useLocation()
   const navigate = useNavigate()
 
   // Retrieve session from location state or local storage
   const [session, setSession] = useState<TypingSessionRecord | null>(() => {
-    if (location.state?.session) return location.state.session
-    const sessions = loadStoredSessions()
-    return sessions.find((s) => s.id === sessionId) || sessions[0] || null
+    if (location.state?.session?.userId===user?.id && location.state?.session?.id===sessionId) return location.state.session
+    const sessions = user?loadStoredSessions(user.id):[]
+    return sessions.find((s) => s.id === sessionId) || null
   })
 
+  useEffect(()=>{
+    if(!session && user && sessionId) {
+      const found=loadStoredSessions(user.id).find(s=>s.id===sessionId)
+      if(found)setSession(found)
+    }
+  },[user?.id,user?.totalSessions,sessionId,session])
   const [coachAnalysis, setCoachAnalysis] = useState<AICoachAnalysis | null>(null)
   const [isLoadingCoach, setIsLoadingCoach] = useState(true)
   const [copied, setCopied] = useState(false)
@@ -58,7 +66,7 @@ export const ResultsPage: React.FC = () => {
   useEffect(() => {
     if (session) {
       setIsLoadingCoach(true)
-      analyzeTypingSession(session.metrics, session.songTitle, session.songArtist)
+      analyzeTypingSession(session.metrics, session.songTitle, session.songArtist, session.id, session.userId)
         .then((res) => {
           setCoachAnalysis(res)
           setIsLoadingCoach(false)
@@ -85,14 +93,10 @@ export const ResultsPage: React.FC = () => {
 
   const { metrics } = session
 
-  // Mock performance curve data based on elapsed time and WPM
-  const chartData = [
-    { time: '0s', wpm: Math.round(metrics.netWpm * 0.7), acc: metrics.accuracy },
-    { time: `${Math.round(metrics.elapsedSeconds * 0.25)}s`, wpm: Math.round(metrics.netWpm * 0.85), acc: metrics.accuracy },
-    { time: `${Math.round(metrics.elapsedSeconds * 0.5)}s`, wpm: Math.round(metrics.netWpm * 1.05), acc: metrics.accuracy },
-    { time: `${Math.round(metrics.elapsedSeconds * 0.75)}s`, wpm: Math.round(metrics.netWpm * 0.98), acc: metrics.accuracy },
-    { time: `${metrics.elapsedSeconds}s`, wpm: metrics.netWpm, acc: metrics.accuracy },
-  ]
+  // Only chart samples recorded during this session.
+  const chartData = (metrics.wpmHistory?.length ? metrics.wpmHistory : [metrics.netWpm]).map((wpm, index, list) => ({
+    time: list.length === 1 ? `${metrics.elapsedSeconds}s` : `${index + 1}s`, wpm
+  }))
 
   const handleShare = () => {
     const text = `🎵 I just scored ${metrics.netWpm} WPM with ${metrics.accuracy}% accuracy typing to "${session.songTitle}" on LyricsType! Beat my score: ${window.location.origin}`
@@ -219,10 +223,10 @@ export const ResultsPage: React.FC = () => {
           </div>
           <div>
             <h3 className="text-lg font-bold text-[var(--text-main)]">
-              Groq AI Typing Coach Feedback
+              Typing Coach Feedback
             </h3>
             <span className="text-xs text-[var(--text-muted)]">
-              Real-time statistical evaluation of rhythm, mistakes, and finger dexterity
+              {coachAnalysis?.source === 'groq' ? 'Groq AI analysis' : coachAnalysis?.source === 'local' ? 'Local analysis' : 'Analysis of your recorded typing metrics and errors'}
             </span>
           </div>
         </div>

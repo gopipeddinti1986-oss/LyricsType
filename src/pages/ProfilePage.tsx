@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   User,
   Award,
@@ -16,29 +16,28 @@ import { loadStoredSessions } from '@/lib/storage'
 
 export const ProfilePage: React.FC = () => {
   const { user, isGuest, updateProfile, signOut } = useAuth()
-  const sessions = loadStoredSessions()
+  const sessions = user ? loadStoredSessions(user.id) : []
 
   const [isEditing, setIsEditing] = useState(false)
+  const [error,setError]=useState('')
   const [usernameInput, setUsernameInput] = useState(user?.username || '')
   const [bioInput, setBioInput] = useState(user?.bio || '')
 
+  useEffect(()=>{ if(user && !isEditing){setUsernameInput(user.username);setBioInput(user.bio||'')} },[user?.id,user?.username,isEditing])
   const bestWpm = sessions.length > 0 ? Math.max(...sessions.map((s) => s.metrics.netWpm)) : 0
   const avgWpm = sessions.length > 0 ? Math.round(sessions.reduce((a, b) => a + b.metrics.netWpm, 0) / sessions.length) : 0
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    await updateProfile({
-      username: usernameInput,
-      bio: bioInput,
-    })
-    setIsEditing(false)
+    setError('')
+    try{await updateProfile({username:usernameInput,bio:bioInput});setIsEditing(false)}catch(e){setError(e instanceof Error?e.message:'Profile update failed.')}
   }
 
   const badges = [
     { title: 'First Beat', desc: 'Completed your first music typing session', unlocked: sessions.length >= 1 },
     { title: 'Speed Demon', desc: 'Surpassed 75 Net WPM on any track', unlocked: bestWpm >= 75 },
     { title: 'Century Club', desc: 'Broken 100+ Net WPM threshold', unlocked: bestWpm >= 100 },
-    { title: 'Melody Veteran', desc: 'Practiced 10+ songs on LyricsType', unlocked: sessions.length >= 10 },
+    { title: 'Melody Veteran', desc: 'Practiced 10+ songs on LyricsType', unlocked: new Set(sessions.map(s=>s.songId)).size >= 10 },
   ]
 
   return (
@@ -48,7 +47,7 @@ export const ProfilePage: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
           <div className="flex items-center gap-5">
             <img
-              src={user?.avatarUrl || 'https://api.dicebear.com/7.x/bottts/svg?seed=Profile'}
+              src={user?.avatarUrl || '/favicon.svg'}
               alt="Avatar"
               className="h-20 w-20 rounded-2xl bg-[var(--bg-main)] border border-[var(--border)] shadow-md"
             />
@@ -63,7 +62,7 @@ export const ProfilePage: React.FC = () => {
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">{user?.email}</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">{isGuest ? 'Saved on this device' : user?.email}</p>
               <p className="mt-2 text-xs text-[var(--text-main)]/90 italic">
                 "{user?.bio || 'Music and typing enthusiast.'}"
               </p>
@@ -79,16 +78,17 @@ export const ProfilePage: React.FC = () => {
               <span>{isEditing ? 'Cancel' : 'Edit Profile'}</span>
             </button>
 
-            <button
-              onClick={signOut}
+            {!isGuest && <button
+              onClick={()=>void signOut().catch(e=>setError(e.message))}
               className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-xs font-semibold text-red-400 hover:bg-red-500/20"
             >
               <LogOut className="h-4 w-4" />
               <span>Sign Out</span>
-            </button>
+            </button>}
           </div>
         </div>
 
+        {error && <p role="alert" className="mt-4 text-sm text-red-400">{error}</p>}
         {/* Edit Profile Form */}
         {isEditing && (
           <form onSubmit={handleSave} className="mt-6 border-t border-[var(--border)] pt-6 flex flex-col gap-4">
@@ -96,6 +96,8 @@ export const ProfilePage: React.FC = () => {
               <label className="text-xs font-medium text-[var(--text-muted)]">Username:</label>
               <input
                 type="text"
+                required
+                maxLength={60}
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-main)] p-2.5 text-xs text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none"
@@ -106,6 +108,7 @@ export const ProfilePage: React.FC = () => {
               <label className="text-xs font-medium text-[var(--text-muted)]">Bio:</label>
               <input
                 type="text"
+                maxLength={300}
                 value={bioInput}
                 onChange={(e) => setBioInput(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-main)] p-2.5 text-xs text-[var(--text-main)] focus:border-[var(--accent)] focus:outline-none"
@@ -140,8 +143,8 @@ export const ProfilePage: React.FC = () => {
         </div>
 
         <div className="rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-5 text-center">
-          <div className="text-xs text-[var(--text-muted)] font-mono">COMMUNITY RANK</div>
-          <div className="mt-2 text-3xl font-extrabold font-mono text-purple-400">#42</div>
+          <div className="text-xs text-[var(--text-muted)] font-mono">PRACTICE TRACKS</div>
+          <div className="mt-2 text-3xl font-extrabold font-mono text-purple-400">{new Set(sessions.map(s=>s.songId)).size}</div>
         </div>
       </div>
 

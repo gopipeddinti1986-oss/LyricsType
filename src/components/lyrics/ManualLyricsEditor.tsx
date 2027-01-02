@@ -72,7 +72,9 @@ export const ManualLyricsEditor: React.FC<ManualLyricsEditorProps> = ({
   }
 
   const handleSave = () => {
-    onApplyLyrics(parsedSegments, language)
+    if (!parsedSegments.length) return
+    const sorted=[...parsedSegments].sort((a,b)=>a.time-b.time).map((seg,idx,all)=>({...seg,endTime:all[idx+1]?.time??Math.max(seg.time+1,songDuration||seg.time+5)}))
+    onApplyLyrics(sorted, language)
     onClose?.()
   }
 

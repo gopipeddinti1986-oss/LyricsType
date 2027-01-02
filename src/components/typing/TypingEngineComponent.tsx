@@ -13,11 +13,13 @@ import {
 import type { LyricSegment, TypingMode, TypingMetrics } from '@/types'
 import { useTypingEngine } from '@/hooks/useTypingEngine'
 import { useAudioSound } from '@/context/AudioSoundContext'
+import { graphemes } from '@/lib/typingEngine'
 import { VirtualKeyboard } from './VirtualKeyboard'
 
 interface TypingEngineComponentProps {
   segments: LyricSegment[]
   playbackTime: number
+  playbackRunning?: boolean
   mode: TypingMode
   onModeChange: (mode: TypingMode) => void
   onSongComplete: (metrics: TypingMetrics) => void
@@ -29,6 +31,7 @@ interface TypingEngineComponentProps {
 export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
   segments,
   playbackTime,
+  playbackRunning,
   mode,
   onModeChange,
   onSongComplete,
@@ -41,6 +44,8 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
   const inputTrapRef = useRef<HTMLInputElement>(null)
   const { playKeySound, playSuccessSound } = useAudioSound()
 
+  const heldForPractice = useRef(false)
+  const [composition, setComposition] = useState<string | null>(null)
   const [showKeyboard, setShowKeyboard] = useState(false)
   const [lastTyped, setLastTyped] = useState<{ char: string; isCorrect: boolean } | null>(null)
 
@@ -51,11 +56,12 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
     isPaused,
     setIsPaused,
     isCompleted,
-    handleKeyDown,
+    handleInput,
     restart,
   } = useTypingEngine({
     segments,
     playbackTime,
+    playbackRunning,
     mode,
     onCharacterTyped: (char, isCorrect) => {
       setLastTyped({ char, isCorrect })
@@ -63,10 +69,18 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
     },
     onLineComplete: () => {
       playSuccessSound()
+      if (heldForPractice.current) { heldForPractice.current = false; onResumeMusic?.() }
     },
     onSongComplete,
   })
 
+  useEffect(()=>{
+    const end = segments[currentLineIndex]?.endTime
+    if (mode === 'practice' && playbackRunning && end !== undefined && playbackTime >= end && !isCompleted) {
+      heldForPractice.current = true
+      onPauseMusic?.()
+    }
+  },[mode,playbackRunning,playbackTime,currentLineIndex,isCompleted,segments,onPauseMusic])
   // Keep hidden input focused for immediate keystrokes
   useEffect(() => {
     inputTrapRef.current?.focus()
@@ -106,21 +120,33 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
     <div
       ref={containerRef}
       onClick={() => inputTrapRef.current?.focus()}
-      className="relative flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] p-6 shadow-2xl transition-all"
+      className="relative flex flex-col gap-4 rounded-3xl border border-[var(--border)] bg-[var(--bg-card)] p-3 sm:p-6 shadow-2xl transition-all"
     >
-      {/* Hidden input to capture physical keyboard events smoothly */}
+      {/* Native input supports mobile keyboards and IME composition. */}
       <input
         ref={inputTrapRef}
         type="text"
-        className="sr-only opacity-0 pointer-events-none"
-        onKeyDown={handleKeyDown}
+        className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-main)] px-4 py-3 font-mono text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
+        aria-label="Type the active line here"
+        placeholder="Type the active line here…"
+        value={composition ?? inputBuffer}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        disabled={isPaused || isCompleted}
+        onPaste={e => e.preventDefault()}
+        onDrop={e => e.preventDefault()}
+        onCompositionStart={() => setComposition(inputBuffer)}
+        onCompositionEnd={e => { setComposition(null); handleInput(e.currentTarget.value) }}
+        onChange={e => composition !== null ? setComposition(e.target.value) : handleInput(e.target.value)}
         autoFocus
       />
 
       {/* Top HUD: Live Metrics and Mode Selector */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         {/* Real-time stats */}
-        <div className="flex items-center gap-6 font-mono text-sm">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-6 font-mono text-sm">
           <div className="flex items-center gap-2">
             <Zap className="h-4 w-4 text-[var(--accent)]" />
             <div>
@@ -162,14 +188,15 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
         </div>
 
         {/* Mode Selector and Quick Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           {/* Mode pills */}
-          <div className="flex rounded-xl bg-[var(--bg-subtle)] p-1 text-xs font-medium">
+          <div className="flex flex-wrap rounded-xl bg-[var(--bg-subtle)] p-1 text-xs font-medium">
             {(['normal', 'rhythm', 'challenge', 'practice'] as TypingMode[]).map((m) => (
               <button
                 key={m}
                 onClick={(e) => {
                   e.stopPropagation()
+                  heldForPractice.current = false
                   onModeChange(m)
                 }}
                 className={`rounded-lg px-2.5 py-1 capitalize transition-all ${
@@ -249,10 +276,10 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
                 </div>
 
                 <div className="font-mono text-xl sm:text-2xl leading-relaxed tracking-wide text-left">
-                  {targetLineText.split('').map((char, charIdx) => {
-                    const isTyped = charIdx < inputBuffer.length
-                    const isCurrent = charIdx === inputBuffer.length
-                    const typedChar = inputBuffer[charIdx]
+                  {graphemes(targetLineText).map((char, charIdx) => {
+                    const isTyped = charIdx < graphemes(inputBuffer).length
+                    const isCurrent = charIdx === graphemes(inputBuffer).length
+                    const typedChar = graphemes(inputBuffer)[charIdx]
                     const isCorrect = typedChar === char
 
                     let charClass = 'text-[var(--text-muted)]'
@@ -272,7 +299,7 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
                     )
                   })}
                   {/* Caret at end of line */}
-                  {inputBuffer.length >= targetLineText.length && (
+                  {graphemes(inputBuffer).length >= graphemes(targetLineText).length && (
                     <span className="animate-caret inline-block h-6 w-0.5 bg-[var(--accent)]" />
                   )}
                 </div>
@@ -309,7 +336,7 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
       {showKeyboard && (
         <div className="pt-2 border-t border-[var(--border)] animate-in fade-in">
           <VirtualKeyboard
-            activeChar={targetLineText[inputBuffer.length]}
+            activeChar={graphemes(targetLineText)[graphemes(inputBuffer).length]}
             lastTypedChar={lastTyped?.char}
             isLastCorrect={lastTyped?.isCorrect}
           />
@@ -317,7 +344,7 @@ export const TypingEngineComponent: React.FC<TypingEngineComponentProps> = ({
       )}
 
       {/* Bottom Status / Instructions */}
-      <div className="flex items-center justify-between text-xs text-[var(--text-muted)] pt-2 border-t border-[var(--border)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)] pt-2 border-t border-[var(--border)]">
         <span>Click anywhere inside and type. Press Backspace to correct.</span>
         <div className="flex items-center gap-3 font-mono">
           <span>PROGRESS: {currentMetrics.completionRate}%</span>

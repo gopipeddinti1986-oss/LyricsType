@@ -25,6 +25,7 @@ export interface Song {
   artist: string
   youtubeUrl: string
   youtubeVideoId: string
+  audioUrl?: string
   coverUrl?: string
   duration: number // in seconds
   language: string
@@ -48,6 +49,7 @@ export interface TypingMetrics {
   errorsCount: number
   elapsedSeconds: number
   completionRate: number // percentage of song/lyrics completed
+  wpmHistory?: number[]
   characterStats: Record<string, { correct: number; incorrect: number }>
 }
 
@@ -118,6 +120,7 @@ export interface MultiplayerRoom {
 }
 
 export interface AICoachAnalysis {
+  source: 'groq' | 'local'
   summary: string
   overallGrade: 'S' | 'A' | 'B' | 'C' | 'D'
   weakKeys: string[]
@@ -129,4 +132,18 @@ export interface AICoachAnalysis {
     sampleText: string
   }[]
   actionableTips: string[]
+}
+
+export interface RaceRoomView {
+  code: string
+  hostId: string
+  songId: string
+  title: string
+  target: string
+  status: 'waiting' | 'countdown' | 'racing' | 'finished' | 'cancelled'
+  startsAt: number | null
+  endsAt: number | null
+  serverTime: number
+  myInput: string
+  players: Array<{id:string;username:string;progress:number;accuracy:number;wpm:number;finishedAt:string|null;left:boolean}>
 }

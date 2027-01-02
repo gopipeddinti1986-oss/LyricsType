@@ -29,13 +29,13 @@ export const LandingPage: React.FC = () => {
 
           <h1 className="text-4xl font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
             Type to the Beat of Your{' '}
-            <span className="bg-gradient-to-r from-[var(--accent)] via-emerald-400 to-teal-300 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-[var(--accent)] via-violet-400 to-fuchsia-300 bg-clip-text text-transparent">
               Favorite Music
             </span>
           </h1>
 
           <p className="mx-auto mt-6 max-w-2xl text-base sm:text-lg text-[var(--text-muted)] leading-relaxed">
-            Paste any YouTube URL, stream authentic tracks, and practice synchronized lyrics with live WPM, realistic mechanical switch sound effects, multiplayer tournaments, and an AI typing coach.
+            Practice with original instrumental tracks or add authorized YouTube music and lyrics. Track typing speed, accuracy, and progress with personalized coaching.
           </p>
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
@@ -67,11 +67,11 @@ export const LandingPage: React.FC = () => {
               <div className="text-xs text-[var(--text-muted)]">Rhythm, Normal, Challenge, Practice</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-[var(--text-main)]">0 ms</div>
-              <div className="text-xs text-[var(--text-muted)]">Web Audio Switch Synthesizer</div>
+              <div className="text-2xl font-bold text-[var(--text-main)]">Keyboard sounds</div>
+              <div className="text-xs text-[var(--text-muted)]">Mechanical switch effects</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-emerald-400">Groq AI</div>
+              <div className="text-2xl font-bold text-emerald-400">Typing Coach</div>
               <div className="text-xs text-[var(--text-muted)]">Personalized Error Coach</div>
             </div>
           </div>
@@ -83,7 +83,7 @@ export const LandingPage: React.FC = () => {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold text-[var(--text-main)]">
-              Curated Popular Tracks
+              Curated Practice Tracks
             </h2>
             <p className="text-sm text-[var(--text-muted)]">
               Pre-synchronized lyrics ready for immediate playback and typing practice.
@@ -105,12 +105,8 @@ export const LandingPage: React.FC = () => {
               to={`/play/${song.id}`}
               className="group relative flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4 transition-all hover:-translate-y-1 hover:border-[var(--accent)] hover:shadow-xl hover:shadow-[var(--accent-glow)]"
             >
-              <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black">
-                <img
-                  src={song.coverUrl}
-                  alt={song.title}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 opacity-80"
-                />
+              <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-gradient-to-br from-violet-950 via-purple-700 to-indigo-950 flex items-center justify-center">
+                <Music className="h-16 w-16 text-violet-200/60" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <div className="absolute bottom-2 left-2 flex items-center gap-2">
                   <span className="rounded bg-black/60 px-2 py-0.5 text-[10px] font-mono text-white/90 backdrop-blur-sm">
@@ -150,7 +146,7 @@ export const LandingPage: React.FC = () => {
             Official YouTube Streaming
           </h3>
           <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">
-            Built strictly on the official YouTube IFrame Player API. Seamlessly paste any music video or song link, sync lyrics, and play with high audio fidelity.
+            Play original demo tracks or use authorized YouTube links with the official embedded player. Add your own practice text and align timestamps.
           </p>
         </div>
 
@@ -159,10 +155,10 @@ export const LandingPage: React.FC = () => {
             <Zap className="h-6 w-6" />
           </div>
           <h3 className="text-xl font-bold text-[var(--text-main)]">
-            Sub-millisecond Typing Engine
+            Unicode Typing Engine
           </h3>
           <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">
-            Character-by-character validation, animated carets, mistake tracking, 5-characters/word standard WPM, and zero-latency Web Audio mechanical keyboard sounds.
+            Character-by-character validation, animated carets, mistake tracking, 5-characters/word standard WPM, and Web Audio mechanical keyboard sounds.
           </p>
         </div>
 
@@ -171,7 +167,7 @@ export const LandingPage: React.FC = () => {
             <BrainCircuit className="h-6 w-6" />
           </div>
           <h3 className="text-xl font-bold text-[var(--text-main)]">
-            AI Typing Coach via Groq
+            AI Typing Coach
           </h3>
           <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">
             Analyzes your keystroke rhythm, isolates weak characters and mistyped keys, and creates personalized typing drills to accelerate your typing speed.
@@ -191,7 +187,7 @@ export const LandingPage: React.FC = () => {
             </div>
             <h4 className="mt-4 font-bold text-[var(--text-main)]">Pick or Paste Song</h4>
             <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Choose from our curated songs or paste any YouTube URL.
+              Choose an original demo or add an authorized YouTube track.
             </p>
           </div>
 
@@ -221,7 +217,7 @@ export const LandingPage: React.FC = () => {
             </div>
             <h4 className="mt-4 font-bold text-[var(--text-main)]">Level Up Analytics</h4>
             <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Review WPM graphs, receive Groq AI tips, and climb the leaderboard.
+              Review WPM samples, accuracy, and targeted practice tips.
             </p>
           </div>
         </div>

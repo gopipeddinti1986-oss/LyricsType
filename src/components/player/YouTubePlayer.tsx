@@ -9,6 +9,7 @@ import {
   Radio,
   ExternalLink,
 } from 'lucide-react'
+import type { PlaybackControls } from './LocalAudioPlayer'
 import { AudioVisualizer } from '@/components/common/AudioVisualizer'
 
 // YouTube IFrame Player API types
@@ -60,6 +61,7 @@ interface YouTubePlayerProps {
   onPlaybackStateChange?: (isPlaying: boolean) => void
   autoPlay?: boolean
   minimal?: boolean
+  controls?: React.RefObject<PlaybackControls|null>
 }
 
 export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
@@ -68,6 +70,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
   onPlaybackStateChange,
   autoPlay = false,
   minimal = false,
+  controls,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const playerRef = useRef<YTPlayerInstance | null>(null)
@@ -80,19 +83,24 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
   const [isMuted, setIsMuted] = useState(false)
   const [playbackRate, setPlaybackRate] = useState(1.0)
   const [isReady, setIsReady] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(()=>{ if(!controls) return; controls.current={play:()=>playerRef.current?.playVideo(),pause:()=>playerRef.current?.pauseVideo(),restart:()=>{playerRef.current?.seekTo(0,true);playerRef.current?.playVideo()}}; return ()=>{controls.current=null} },[controls])
 
   // Load YouTube IFrame API script once
   useEffect(() => {
-    if (!window.YT) {
+    if (!window.YT && !document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
       const tag = document.createElement('script')
       tag.src = 'https://www.youtube.com/iframe_api'
       const firstScriptTag = document.getElementsByTagName('script')[0]
+      tag.onerror=()=>setError('Could not load the YouTube player. You can practice without playback.')
       firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag)
     }
   }, [])
 
   // Initialize or re-create player when videoId changes
   useEffect(() => {
+    let cancelled = false
+    setError('')
     let playerInstance: YTPlayerInstance | null = null
     const playerId = `yt-player-${Math.random().toString(36).substring(2, 9)}`
 
@@ -101,7 +109,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
     }
 
     const initPlayer = () => {
-      if (!window.YT || !window.YT.Player) return
+      if (cancelled || !window.YT || !window.YT.Player) return
 
       try {
         playerInstance = new window.YT.Player(playerId, {
@@ -130,7 +138,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
               onPlaybackStateChange?.(playing)
             },
             onError: (err) => {
-              console.warn('YouTube player error code:', err.data)
+              setError('This video cannot be played here (code '+err.data+'). You can type without playback.')
             },
           },
         })
@@ -150,6 +158,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
     }
 
     return () => {
+      cancelled=true
       if (timerRef.current) {
         window.clearInterval(timerRef.current)
       }
@@ -203,7 +212,8 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
     if (!playerRef.current) return
     playerRef.current.seekTo(secs, true)
     setCurrentTime(secs)
-  }, [])
+    onTimeUpdate(secs, playerRef.current.getDuration())
+  }, [onTimeUpdate])
 
   const restart = useCallback(() => {
     seek(0)
@@ -239,6 +249,7 @@ export const YouTubePlayer: React.FC<YouTubePlayerProps> = ({
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg-card)] p-4 shadow-xl">
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
       {/* Video Container */}
       <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-black shadow-inner">
         <div ref={containerRef} className="h-full w-full" />

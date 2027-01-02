@@ -19,11 +19,11 @@ export const SettingsPage: React.FC = () => {
   const [testText, setTestText] = useState('')
 
   const themes: { id: AppTheme; label: string; desc: string; color: string }[] = [
-    { id: 'spotify', label: 'Spotify Emerald', desc: 'Dark charcoal with Spotify green accents', color: '#1DB954' },
+    { id: 'spotify', label: 'Deep Purple', desc: 'Deep purple with lavender accents', color: '#bda1ff' },
     { id: 'monkeytype', label: 'Monkeytype Amber', desc: 'Minimalist pitch dark with warm yellow accents', color: '#e2b714' },
     { id: 'cyberpunk', label: 'Cyberpunk Neon', desc: 'High-contrast cyan and electric magenta glow', color: '#00f0ff' },
     { id: 'synthwave', label: 'Synthwave Night', desc: 'Deep violet gradient with retro neon pink', color: '#f72585' },
-    { id: 'light', label: 'Solarized Clean', desc: 'High legibility clean light canvas', color: '#0284c7' },
+    { id: 'light', label: 'Lavender Light', desc: 'High legibility clean light canvas', color: '#ad88f2' },
   ]
 
   const sounds: { id: KeyboardSound; label: string; desc: string }[] = [
