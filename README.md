@@ -37,7 +37,7 @@ Configure the following Vercel environment variables for the intended environmen
 | NEON_AUTH_JWKS_URL | Server JWKS URL |
 | DATABASE_URL | Server-only pooled database connection string |
 | GROQ_API_KEY | Sensitive server-only secret |
-| GROQ_MODEL | Optional server model override |
+| GROQ_MODEL | Optional model override; defaults to openai/gpt-oss-20b |
 
 Keep secrets out of Vite-prefixed variables, Git and logs. Use separate development credentials and Auth branch. The old Supabase folder is retained as historical documentation only; it is not used at runtime.
 

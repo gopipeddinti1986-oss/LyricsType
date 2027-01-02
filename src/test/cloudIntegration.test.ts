@@ -79,14 +79,18 @@ describe('real Postgres SQL account, race and coach integration',()=>{
   })
   it('only calls the model for an owned saved session, validates and reuses a cached response',async()=>{
     const providerResult={summary:'Steady practice.',overallGrade:'B',weakKeys:['a'],strengths:['Accuracy'],rhythmConsistency:'Timing varied.',recommendedDrills:[{title:'Key practice',description:'Practice slow words.',sampleText:'calm pace'}],actionableTips:['Practice slowly.']}
-    const provider=vi.fn(async()=>Response.json({choices:[{message:{content:JSON.stringify(providerResult)}}]}))
-    vi.stubGlobal('fetch',provider);vi.stubEnv('GROQ_API_KEY','test-only-placeholder')
+    const provider=vi.fn(async(_url:string,_init:RequestInit)=>Response.json({choices:[{message:{content:JSON.stringify(providerResult)}}]}))
+    vi.stubGlobal('fetch',provider);vi.stubEnv('GROQ_API_KEY','test-only-placeholder');vi.stubEnv('GROQ_MODEL','')
     try{
       await expect(getCoach(b,{sessionId:record.id})).rejects.toMatchObject({status:404})
       expect(provider).not.toHaveBeenCalled()
       expect(await getCoach(a,{sessionId:record.id})).toEqual({...providerResult,source:'groq'})
       expect(await getCoach(a,{sessionId:record.id})).toEqual({...providerResult,source:'groq'})
       expect(provider).toHaveBeenCalledTimes(1)
+      const request=JSON.parse(String(provider.mock.calls[0][1].body))
+      expect(request.model).toBe('openai/gpt-oss-20b')
+      expect(request.reasoning_effort).toBe('low')
+      expect(request.response_format).toEqual({type:'json_object'})
     }finally{vi.unstubAllGlobals();vi.unstubAllEnvs()}
   })
   it('returns a controlled provider failure and prevents duplicate immediate AI requests',async()=>{
